@@ -71,6 +71,7 @@ public class GameManager : MonoBehaviour
 
         if (!IsPlaying) return;
 
+        spawner.DespawnOutOfBounds();
         if (gameOverWatcher.IsOverLimit()) SetGameOver();
     }
 

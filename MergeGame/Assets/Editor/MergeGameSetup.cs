@@ -21,7 +21,8 @@ public static class MergeGameSetup
     const string MaterialTablePath = DataDir + "/MaterialTable.asset";
     const string MaterialPath = ArtDir + "/Piece.physicsMaterial2D";
     const string PiecePrefabPath = PrefabDir + "/Piece.prefab";
-    const string ContainerPrefabPath = PrefabDir + "/Container.prefab";
+    const string FoundationPrefabPath = PrefabDir + "/Foundation.prefab";
+    const string OldContainerPrefabPath = PrefabDir + "/Container.prefab";
     const string ScenePath = SceneDir + "/MergeGame.unity";
     const string TemplateScenePath = SceneDir + "/SampleScene.unity";
 
@@ -48,10 +49,14 @@ public static class MergeGameSetup
 
         CreateMaterialTable();
         CreatePiecePrefab(block, glow, material);
-        CreateContainerPrefab(square, material);
+        CreateFoundationPrefab(square, material);
         AssetDatabase.SaveAssets();
 
         CreateScene();
+
+        // 벽이 있던 이전 컨테이너 프리팹은 씬에서 토대로 바꾼 뒤에 지운다.
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(OldContainerPrefabPath) != null)
+            AssetDatabase.DeleteAsset(OldContainerPrefabPath);
 
         AssetDatabase.SaveAssets();
         Debug.Log("MergeGame setup complete: " + ScenePath);
@@ -220,21 +225,17 @@ public static class MergeGameSetup
         Object.DestroyImmediate(root);
     }
 
-    static void CreateContainerPrefab(Sprite square, PhysicsMaterial2D material)
+    /// <summary>넓은 토대 하나 (벽 없음). 토대 밖으로 밀려난 블록은 아래로 떨어진다.</summary>
+    static void CreateFoundationPrefab(Sprite square, PhysicsMaterial2D material)
     {
-        var root = new GameObject("Container");
-        float hw = GameConfig.ContainerHalfWidth;
-        float t = GameConfig.WallThickness;
-        float height = GameConfig.WallTopY - GameConfig.FloorY;
-        float midY = GameConfig.FloorY + height * 0.5f;
+        var root = new GameObject("Foundation");
+        float hw = GameConfig.FoundationHalfWidth;
+        float t = GameConfig.FoundationThickness;
 
-        CreateBlock(root.transform, square, material, "Floor", new Vector2(0f, GameConfig.FloorY - t * 0.5f), new Vector2(hw * 2f + t * 2f, t), GameConfig.WallColor, true);
-        CreateBlock(root.transform, square, material, "WallLeft", new Vector2(-hw - t * 0.5f, midY), new Vector2(t, height), GameConfig.WallColor, true);
-        CreateBlock(root.transform, square, material, "WallRight", new Vector2(hw + t * 0.5f, midY), new Vector2(t, height), GameConfig.WallColor, true);
-        CreateBlock(root.transform, square, material, "Background", new Vector2(0f, midY), new Vector2(hw * 2f, height), GameConfig.ContainerColor, false, -10);
+        CreateBlock(root.transform, square, material, "Slab", new Vector2(0f, GameConfig.FoundationTopY - t * 0.5f), new Vector2(hw * 2f, t), GameConfig.FoundationColor, true);
         CreateBlock(root.transform, square, material, "LimitLine", new Vector2(0f, GameConfig.LimitLineY), new Vector2(hw * 2f, 0.04f), GameConfig.LimitLineColor, false, 50);
 
-        PrefabUtility.SaveAsPrefabAsset(root, ContainerPrefabPath);
+        PrefabUtility.SaveAsPrefabAsset(root, FoundationPrefabPath);
         Object.DestroyImmediate(root);
     }
 
@@ -269,7 +270,7 @@ public static class MergeGameSetup
 
         // OpenScene(Single)이 사용하지 않는 에셋을 언로드하므로, 참조할 에셋은 씬을 연 뒤에 읽는다.
         var piecePrefab = AssetDatabase.LoadAssetAtPath<Piece>(PiecePrefabPath);
-        var containerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ContainerPrefabPath);
+        var foundationPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FoundationPrefabPath);
         var block = AssetDatabase.LoadAssetAtPath<Sprite>(BlockPath);
         var materialTable = AssetDatabase.LoadAssetAtPath<MaterialTable>(MaterialTablePath);
 
@@ -289,8 +290,8 @@ public static class MergeGameSetup
         so.ApplyModifiedPropertiesWithoutUndo();
 
         foreach (var root in scene.GetRootGameObjects())
-            if (root.name == "Container") Object.DestroyImmediate(root);
-        PrefabUtility.InstantiatePrefab(containerPrefab, scene);
+            if (root.name == "Container" || root.name == "Foundation") Object.DestroyImmediate(root);
+        PrefabUtility.InstantiatePrefab(foundationPrefab, scene);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
