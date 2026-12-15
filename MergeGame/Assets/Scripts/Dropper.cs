@@ -52,7 +52,7 @@ public class Dropper : MonoBehaviour
 
     static float ClampX(float worldX, int tier)
     {
-        float limit = GameConfig.ContainerHalfWidth - PieceTiers.HalfSize - 0.01f;
+        float limit = GameConfig.FoundationHalfWidth - PieceTiers.HalfSize - 0.01f;
         return Mathf.Clamp(worldX, -limit, limit);
     }
 

@@ -37,4 +37,15 @@ public class PieceSpawner
 
     /// <summary>외부에서 파괴된 조각을 목록에서 정리한다.</summary>
     public void RemoveMissing() => pieces.RemoveAll(p => p == null);
+
+    /// <summary>토대 밖으로 떨어져 화면 아래(OutOfBoundsY)로 내려간 블록을 지운다.</summary>
+    // [변형 자리] 떨어진 블록 무게 합산(게임 오버 조건, #20)은 여기서 지우기 전에 집계한다.
+    public void DespawnOutOfBounds()
+    {
+        for (int i = pieces.Count - 1; i >= 0; i--)
+        {
+            var p = pieces[i];
+            if (p != null && p.IsReleased && p.transform.position.y < GameConfig.OutOfBoundsY) Despawn(p);
+        }
+    }
 }
