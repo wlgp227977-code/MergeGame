@@ -37,6 +37,9 @@ public class Piece : MonoBehaviour
     /// <summary>하중 초과가 이어진 시간. CrackSystem이 관리한다(초과가 풀리면 0).</summary>
     public float CrackTime { get; set; }
 
+    /// <summary>하중이 한계 아래로 내려간 뒤 이어진 시간. CrackRecoveryDelay를 넘으면 균열이 회복된다.</summary>
+    public float UnderLimitTime { get; set; }
+
     /// <summary>0 = 균열 없음, 1~3 = 균열 단계.</summary>
     public int CrackStage { get; private set; }
 

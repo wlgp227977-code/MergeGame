@@ -23,6 +23,7 @@ public static class GameConfig
     // 균열·파괴 (docs/game-design.md 6장)
     public const float CrackStageInterval = 1f; // 0초 첫 균열, 1초 확대, 2초 심각
     public const float CrackBreakTime = 3f;     // 하중 초과 3초 뒤 파괴
+    public const float CrackRecoveryDelay = 0.25f; // 하중이 이만큼 계속 한계 아래여야 균열 회복 (튕김·흔들림으로 접촉이 잠깐 끊기는 경우 제외)
     public const int DebrisCount = 9;
     public const float DebrisSpeed = 4f;
     public const float DebrisLifetime = 0.7f;

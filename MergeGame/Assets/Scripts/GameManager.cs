@@ -30,6 +30,7 @@ public class GameManager : MonoBehaviour
     public MergeResolver Merger { get; private set; }
     public WeightSystem Weights { get; private set; }
     public CrackSystem Cracks { get; private set; }
+    public StructureSystem Structure { get; private set; }
 
     GameInput input;
     Hud hud;
@@ -58,21 +59,18 @@ public class GameManager : MonoBehaviour
         gameOverWatcher = new GameOverWatcher(spawner);
         Weights = new WeightSystem(spawner);
         Cracks = new CrackSystem(this, spawner, blockSprite);
+        Structure = new StructureSystem(this, spawner, Weights, Cracks, Merger);
         new GameObject("LoadDebugView").AddComponent<LoadDebugView>().Init(spawner, input);
 
-        // [변형 자리] 높이(HeightSystem)는 여기서 붙이고,
-        // 머지 → 낙하 → 하중 재계산 → 균열·파괴 → 연쇄 머지 갱신 순서(docs/game-design.md 7장)도 여기서 관리한다.
+        // [변형 자리] 높이(HeightSystem)는 여기서 붙인다. 갱신 순서는 StructureSystem이 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
         Dropper.Init(this, spawner, input, blockSprite);
     }
 
     void FixedUpdate()
     {
-        if (Merger == null) return;
-        // 갱신 순서(docs/game-design.md 7장): 머지 → (물리: 낙하·충돌) → 하중 재계산 → 균열·파괴
-        Merger.Tick();
-        Weights.Tick();
-        Cracks.Tick(Time.fixedDeltaTime);
+        if (Structure == null) return;
+        Structure.Step(Time.fixedDeltaTime);
     }
 
     void Update()
@@ -85,7 +83,6 @@ public class GameManager : MonoBehaviour
 
         if (!IsPlaying) return;
 
-        spawner.DespawnOutOfBounds();
         if (gameOverWatcher.IsOverLimit()) SetGameOver();
     }
 
