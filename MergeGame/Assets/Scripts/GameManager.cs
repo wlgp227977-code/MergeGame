@@ -55,7 +55,7 @@ public class GameManager : MonoBehaviour
 
         Merger = new MergeResolver(this, spawner);
         Height = new HeightSystem(this, spawner, hud);
-        gameOverWatcher = new GameOverWatcher(spawner);
+        gameOverWatcher = new GameOverWatcher(spawner, hud);
         Weights = new WeightSystem(spawner);
         Cracks = new CrackSystem(this, spawner, blockSprite);
         Structure = new StructureSystem(this, spawner, Weights, Height, Cracks, Merger);
@@ -82,7 +82,7 @@ public class GameManager : MonoBehaviour
 
         if (!IsPlaying) return;
 
-        if (gameOverWatcher.IsOverLimit()) SetGameOver();
+        if (gameOverWatcher.IsOver) SetGameOver();
     }
 
     void SetGameOver()

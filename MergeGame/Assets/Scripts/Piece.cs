@@ -1,12 +1,9 @@
 using UnityEngine;
 
-/// <summary>건축자재 블록 하나(Piece 프리팹, 1m 정사각형). 머지 판정은 MergeResolver가 한다. 경계선을 넘으면 붉은 빛으로 경고한다.</summary>
+/// <summary>건축자재 블록 하나(Piece 프리팹, 1m 정사각형). 머지 판정은 MergeResolver, 하중은 WeightSystem, 균열은 CrackSystem이 한다.</summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D), typeof(SpriteRenderer))]
 public class Piece : MonoBehaviour
 {
-    [Tooltip("경계선 경고용 붉은 빛 (자식 오브젝트)")]
-    [SerializeField] SpriteRenderer warningGlow;
-
     [Tooltip("균열 표시 (자식 오브젝트). 단계마다 crackStages의 스프라이트로 바꾼다.")]
     [SerializeField] SpriteRenderer crackOverlay;
 
@@ -18,12 +15,6 @@ public class Piece : MonoBehaviour
     public int Tier { get; private set; }
     public bool IsMerging { get; set; }
     public bool IsReleased { get; private set; }
-
-    /// <summary>드롭(또는 생성) 후 경과 시간.</summary>
-    public float AliveTime { get; private set; }
-
-    /// <summary>윗면이 경계선 위에 머문 연속 시간. 게임오버 판정은 GameOverWatcher가 한다.</summary>
-    public float OverLineTime { get; private set; }
 
     public Rigidbody2D Body { get; private set; }
     public BoxCollider2D Collider { get; private set; }
@@ -46,11 +37,8 @@ public class Piece : MonoBehaviour
     /// <summary>0 = 균열 없음, 1~3 = 균열 단계.</summary>
     public int CrackStage { get; private set; }
 
-    GameManager game;
-
     public void Init(GameManager owner, int id, int tier, bool released)
     {
-        game = owner;
         Id = id;
         Tier = tier;
 
@@ -59,20 +47,13 @@ public class Piece : MonoBehaviour
 
         var sr = GetComponent<SpriteRenderer>();
         PieceTiers.ApplyLook(sr, tier);
-        // 등급이 높을수록 위에 그린다. 경고 빛은 블록 바로 아래, 균열은 블록 바로 위.
-        sr.sortingOrder = tier * 3 + 1;
+        // 등급이 높을수록 위에 그리고, 균열은 블록 바로 위에 그린다.
+        sr.sortingOrder = tier * 2;
 
         if (crackOverlay != null)
         {
-            crackOverlay.sortingOrder = tier * 3 + 2;
+            crackOverlay.sortingOrder = tier * 2 + 1;
             crackOverlay.gameObject.SetActive(false);
-        }
-
-        if (warningGlow != null)
-        {
-            warningGlow.sortingOrder = tier * 3;
-            warningGlow.transform.localScale = Vector3.one * GameConfig.WarningGlowScale;
-            warningGlow.gameObject.SetActive(false);
         }
 
         Body = GetComponent<Rigidbody2D>();
@@ -99,47 +80,7 @@ public class Piece : MonoBehaviour
     public void Release()
     {
         IsReleased = true;
-        AliveTime = 0f;
         Body.simulated = true;
         Body.bodyType = RigidbodyType2D.Dynamic;
-    }
-
-    void Update()
-    {
-        if (!IsReleased) return;
-
-        // 게임오버 후에는 경고 빛을 켠 채로 깜빡임만 멈춘다.
-        if (game != null && !game.IsPlaying)
-        {
-            if (warningGlow != null && warningGlow.gameObject.activeSelf) warningGlow.color = GameConfig.WarningColor;
-            return;
-        }
-
-        AliveTime += Time.deltaTime;
-
-        float top = transform.position.y + PieceTiers.HalfSize;
-        if (AliveTime > GameConfig.OverLineGrace && top > GameConfig.LimitLineY)
-            OverLineTime += Time.deltaTime;
-        else
-            OverLineTime = 0f;
-
-        UpdateWarningGlow();
-    }
-
-    // [변형 자리] 블록 무게·지지 한계와 균열 단계 연출(docs/game-design.md 5·6장)은 조각 상태로 여기에 붙인다.
-    void UpdateWarningGlow()
-    {
-        if (warningGlow == null) return;
-
-        bool warn = OverLineTime > 0f;
-        if (warningGlow.gameObject.activeSelf != warn) warningGlow.gameObject.SetActive(warn);
-        if (!warn) return;
-
-        // 닿은 순간 가장 밝게 시작해 WarningBlinkPeriod마다 한 번씩 깜빡인다.
-        float phase = OverLineTime / GameConfig.WarningBlinkPeriod * Mathf.PI * 2f;
-        float pulse = 0.5f + 0.5f * Mathf.Cos(phase);
-        var c = GameConfig.WarningColor;
-        c.a *= pulse;
-        warningGlow.color = c;
     }
 }

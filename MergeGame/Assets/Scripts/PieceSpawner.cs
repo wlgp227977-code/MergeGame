@@ -12,6 +12,9 @@ public class PieceSpawner
 
     public IReadOnlyList<Piece> Pieces => pieces;
 
+    /// <summary>토대 밖으로 떨어진 블록을 지우기 직전에 알린다 (등급).</summary>
+    public event System.Action<int> FellOff;
+
     public PieceSpawner(GameManager owner, Piece piecePrefab)
     {
         game = owner;
@@ -41,13 +44,14 @@ public class PieceSpawner
     public void RemoveMissing() => pieces.RemoveAll(p => p == null);
 
     /// <summary>토대 밖으로 떨어져 화면 아래(OutOfBoundsY)로 내려간 블록을 지운다.</summary>
-    // [변형 자리] 떨어진 블록 무게 합산(게임 오버 조건, #20)은 여기서 지우기 전에 집계한다.
     public void DespawnOutOfBounds()
     {
         for (int i = pieces.Count - 1; i >= 0; i--)
         {
             var p = pieces[i];
-            if (p != null && p.IsReleased && p.transform.position.y < GameConfig.OutOfBoundsY) Despawn(p);
+            if (p == null || !p.IsReleased || p.transform.position.y >= GameConfig.OutOfBoundsY) continue;
+            FellOff?.Invoke(p.Tier);
+            Despawn(p);
         }
     }
 }
