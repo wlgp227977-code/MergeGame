@@ -45,10 +45,16 @@ public static class MergeGameSetup
         var glow = CreateSprite(GlowPath, 128, 128, FilterMode.Bilinear, GlowPixels);
         var square = CreateSprite(SquarePath, 4, 4, FilterMode.Point, (x, y, s) => new Color32(255, 255, 255, 255));
         var block = CreateSprite(BlockPath, 64, 64, FilterMode.Bilinear, BlockPixels);
+        var cracks = new Sprite[3];
+        for (int stage = 1; stage <= 3; stage++)
+        {
+            int s = stage;
+            cracks[stage - 1] = CreateSprite($"{ArtDir}/Crack{stage}.png", 64, 64, FilterMode.Bilinear, (x, y, size) => CrackPixels(x, y, size, s));
+        }
         var material = CreatePhysicsMaterial();
 
         CreateMaterialTable();
-        CreatePiecePrefab(block, glow, material);
+        CreatePiecePrefab(block, glow, cracks, material);
         CreateFoundationPrefab(square, material);
         AssetDatabase.SaveAssets();
 
@@ -130,6 +136,40 @@ public static class MergeGameSetup
         return new Color32(shade, shade, shade, 255);
     }
 
+    // 균열 선분 (0~1 좌표). 단계가 오를수록 선이 더해진다: 1단계 0~1번, 2단계 0~3번, 3단계 전부.
+    static readonly (Vector2 a, Vector2 b)[] CrackSegments =
+    {
+        (new Vector2(0.50f, 1.00f), new Vector2(0.42f, 0.70f)),
+        (new Vector2(0.42f, 0.70f), new Vector2(0.55f, 0.48f)),
+        (new Vector2(0.55f, 0.48f), new Vector2(0.38f, 0.22f)),
+        (new Vector2(0.42f, 0.70f), new Vector2(0.15f, 0.62f)),
+        (new Vector2(0.38f, 0.22f), new Vector2(0.45f, 0.00f)),
+        (new Vector2(0.55f, 0.48f), new Vector2(0.88f, 0.40f)),
+        (new Vector2(0.88f, 0.40f), new Vector2(1.00f, 0.15f)),
+        (new Vector2(0.15f, 0.62f), new Vector2(0.00f, 0.80f)),
+        (new Vector2(0.38f, 0.22f), new Vector2(0.10f, 0.12f)),
+    };
+
+    static Color32 CrackPixels(int x, int y, int size, int stage)
+    {
+        int count = stage == 1 ? 2 : stage == 2 ? 5 : CrackSegments.Length;
+        float width = 0.012f + 0.008f * stage; // 단계가 오를수록 굵어진다
+        var p = new Vector2((x + 0.5f) / size, (y + 0.5f) / size);
+        float d = float.MaxValue;
+        for (int i = 0; i < count; i++) d = Mathf.Min(d, DistanceToSegment(p, CrackSegments[i].a, CrackSegments[i].b));
+        float alpha = Mathf.Clamp01((width - d) * size + 0.5f);
+        var c = (Color32)GameConfig.CrackColor;
+        c.a = (byte)(alpha * c.a);
+        return c;
+    }
+
+    static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+        return Vector2.Distance(p, a + ab * t);
+    }
+
     // ---------- 자재 데이터 (docs/game-design.md 3장) ----------
 
     static readonly (string file, string name, float weight, float limit, bool unlimited, string hex)[] Materials =
@@ -194,7 +234,7 @@ public static class MergeGameSetup
 
     // ---------- 프리팹 ----------
 
-    static void CreatePiecePrefab(Sprite block, Sprite glow, PhysicsMaterial2D material)
+    static void CreatePiecePrefab(Sprite block, Sprite glow, Sprite[] cracks, PhysicsMaterial2D material)
     {
         var root = new GameObject("Piece");
         var sr = root.AddComponent<SpriteRenderer>();
@@ -216,9 +256,19 @@ public static class MergeGameSetup
         glowGo.transform.localScale = Vector3.one * GameConfig.WarningGlowScale;
         glowGo.SetActive(false);
 
+        var crackGo = new GameObject("Crack");
+        crackGo.transform.SetParent(root.transform, false);
+        var crackSr = crackGo.AddComponent<SpriteRenderer>();
+        crackSr.sprite = cracks[0];
+        crackGo.SetActive(false);
+
         var piece = root.AddComponent<Piece>();
         var so = new SerializedObject(piece);
         so.FindProperty("warningGlow").objectReferenceValue = glowSr;
+        so.FindProperty("crackOverlay").objectReferenceValue = crackSr;
+        var stages = so.FindProperty("crackStages");
+        stages.arraySize = cracks.Length;
+        for (int i = 0; i < cracks.Length; i++) stages.GetArrayElementAtIndex(i).objectReferenceValue = cracks[i];
         so.ApplyModifiedPropertiesWithoutUndo();
 
         PrefabUtility.SaveAsPrefabAsset(root, PiecePrefabPath);

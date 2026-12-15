@@ -20,6 +20,14 @@ public static class GameConfig
     public const float SupportContactDepth = 0.25f; // 접촉점이 블록 중심보다 이만큼 아래여야 지지로 본다 (옆면 접촉 제외)
     public const float LoadEpsilon = 0.001f;        // 지지 한계와 같은 하중은 초과가 아니다
 
+    // 균열·파괴 (docs/game-design.md 6장)
+    public const float CrackStageInterval = 1f; // 0초 첫 균열, 1초 확대, 2초 심각
+    public const float CrackBreakTime = 3f;     // 하중 초과 3초 뒤 파괴
+    public const int DebrisCount = 9;
+    public const float DebrisSpeed = 4f;
+    public const float DebrisLifetime = 0.7f;
+    public static readonly Color CrackColor = new Color(0.15f, 0.1f, 0.08f, 0.9f);
+
     // 투하
     // [변형 자리] 투하 위치·방식(docs/game-design.md 10장, 미정)은 여기에 둔다.
     public const float DropY = 3.9f;
