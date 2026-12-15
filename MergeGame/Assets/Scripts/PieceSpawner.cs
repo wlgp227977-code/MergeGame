@@ -8,6 +8,7 @@ public class PieceSpawner
     readonly Piece prefab;
     readonly Transform root;
     readonly List<Piece> pieces = new List<Piece>();
+    int nextId = 1;
 
     public IReadOnlyList<Piece> Pieces => pieces;
 
@@ -18,12 +19,13 @@ public class PieceSpawner
         root = new GameObject("Pieces").transform;
     }
 
-    public Piece Spawn(int tier, Vector2 position, bool released = true)
+    /// <summary>블록을 만든다. 생성 순서대로 고유 ID(1부터)를 붙인다.</summary>
+    public Piece Spawn(int tier, Vector2 position, float rotation = 0f, bool released = true)
     {
         var data = PieceTiers.Get(tier);
-        var piece = Object.Instantiate(data.prefab != null ? data.prefab : prefab, position, Quaternion.identity, root);
+        var piece = Object.Instantiate(data.prefab != null ? data.prefab : prefab, position, Quaternion.Euler(0f, 0f, rotation), root);
         piece.name = $"Block_{data.materialName}";
-        piece.Init(game, tier, released);
+        piece.Init(game, nextId++, tier, released);
         pieces.Add(piece);
         return piece;
     }

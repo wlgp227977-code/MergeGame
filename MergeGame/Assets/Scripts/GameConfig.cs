@@ -8,6 +8,13 @@ public static class GameConfig
     public const float FoundationTopY = -4.5f;     // 블록이 놓이는 토대 윗면
     public const float FoundationThickness = 0.5f;
     public const float OutOfBoundsY = -7f;         // 토대 밖으로 떨어진 블록을 지우는 높이 (화면 아래)
+    public const float FoundationCenterX = 0f;      // 머지 결과 위치 2순위 거리 기준
+
+    // 머지 (docs/game-design.md 4장)
+    public const float MergeFaceGap = 0.08f;        // 면 사이 틈이 이 이하이면 맞닿음으로 본다
+    public const float MergeMinFaceOverlap = 0.3f;  // 맞닿은 면이 이만큼 이상 겹쳐야 면 인접 (모서리만 닿으면 제외)
+    public const float MergeMaxAngle = 15f;         // 두 블록 방향 차이가 이 이하일 때만 면 인접
+    public const float MergeTieEpsilon = 0.05f;     // 결과 위치 비교에서 같은 높이·거리로 보는 오차
 
     // 투하
     // [변형 자리] 투하 위치·방식(docs/game-design.md 10장, 미정)은 여기에 둔다.
