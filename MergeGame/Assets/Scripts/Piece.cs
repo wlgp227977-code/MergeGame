@@ -1,12 +1,14 @@
 using UnityEngine;
 
-/// <summary>건축자재 블록 하나(Piece 프리팹, 1m 정사각형). 같은 단계와 닿으면 머지를 요청하고, 경계선을 넘으면 붉은 빛으로 경고한다.</summary>
+/// <summary>건축자재 블록 하나(Piece 프리팹, 1m 정사각형). 머지 판정은 MergeResolver가 한다. 경계선을 넘으면 붉은 빛으로 경고한다.</summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D), typeof(SpriteRenderer))]
 public class Piece : MonoBehaviour
 {
     [Tooltip("경계선 경고용 붉은 빛 (자식 오브젝트)")]
     [SerializeField] SpriteRenderer warningGlow;
 
+    /// <summary>생성 순서대로 붙는 고유 ID. 머지 결과 위치의 3순위 기준.</summary>
+    public int Id { get; private set; }
     public int Tier { get; private set; }
     public bool IsMerging { get; set; }
     public bool IsReleased { get; private set; }
@@ -21,9 +23,10 @@ public class Piece : MonoBehaviour
 
     GameManager game;
 
-    public void Init(GameManager owner, int tier, bool released)
+    public void Init(GameManager owner, int id, int tier, bool released)
     {
         game = owner;
+        Id = id;
         Tier = tier;
 
         var data = PieceTiers.Get(tier);
@@ -94,19 +97,5 @@ public class Piece : MonoBehaviour
         var c = GameConfig.WarningColor;
         c.a *= pulse;
         warningGlow.color = c;
-    }
-
-    void OnCollisionEnter2D(Collision2D c) => TryMerge(c);
-    void OnCollisionStay2D(Collision2D c) => TryMerge(c);
-
-    void TryMerge(Collision2D c)
-    {
-        if (game == null) return;
-        if (!c.collider.TryGetComponent(out Piece other)) return;
-        if (!MergeRules.CanMerge(this, other)) return;
-        // 두 조각 모두 콜백을 받으므로 한쪽만 처리
-        if (GetInstanceID() > other.GetInstanceID()) return;
-
-        game.Merger.TryMerge(this, other);
     }
 }

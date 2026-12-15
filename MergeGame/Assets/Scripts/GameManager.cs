@@ -61,6 +61,11 @@ public class GameManager : MonoBehaviour
         Dropper.Init(this, spawner, input, blockSprite);
     }
 
+    void FixedUpdate()
+    {
+        if (enabled && Merger != null) Merger.Tick();
+    }
+
     void Update()
     {
         if (input.Restart.WasPressedThisFrame())
