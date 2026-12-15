@@ -1,10 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>점수·NEXT 라벨·게임오버 문구를 표시하는 런타임 uGUI.</summary>
+/// <summary>높이 기록(CURRENT/BEST HEIGHT)·NEXT 라벨·게임오버 문구를 표시하는 런타임 uGUI.</summary>
 public class Hud : MonoBehaviour
 {
-    Text scoreText;
+    Text heightText;
     Text nextLabel;
     Text gameOverText;
     Camera cam;
@@ -22,11 +22,12 @@ public class Hud : MonoBehaviour
 
         var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        scoreText = CreateText("Score", font, 40, TextAnchor.UpperLeft);
-        var rt = scoreText.rectTransform;
+        heightText = CreateText("Height", font, 34, TextAnchor.UpperLeft);
+        heightText.lineSpacing = 1.1f;
+        var rt = heightText.rectTransform;
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
         rt.anchoredPosition = new Vector2(30f, -24f);
-        rt.sizeDelta = new Vector2(500f, 60f);
+        rt.sizeDelta = new Vector2(500f, 100f);
 
         nextLabel = CreateText("NextLabel", font, 28, TextAnchor.LowerCenter);
         nextLabel.text = "NEXT";
@@ -41,7 +42,7 @@ public class Hud : MonoBehaviour
         gameOverText.supportRichText = true;
         gameOverText.gameObject.SetActive(false);
 
-        SetScore(0);
+        SetHeights(0f, 0f);
     }
 
     Text CreateText(string name, Font font, int size, TextAnchor anchor)
@@ -60,7 +61,9 @@ public class Hud : MonoBehaviour
         return t;
     }
 
-    public void SetScore(int score) => scoreText.text = $"SCORE  {score}";
+    /// <summary>단위 m, 소수점 둘째 자리 (예: 3.25 m).</summary>
+    public void SetHeights(float current, float best) =>
+        heightText.text = $"CURRENT HEIGHT  {current:0.00} m\nBEST HEIGHT  {best:0.00} m";
 
     public void ShowGameOver(bool show) => gameOverText.gameObject.SetActive(show);
 

@@ -37,6 +37,7 @@ public class WeightSystem
             bool onGround = FindSupporters(p, list);
             supporters[p] = list;
             supportCount[p] = list.Count + (onGround ? 1 : 0);
+            p.IsSupported = supportCount[p] > 0;
             p.Load = 0f;
         }
 

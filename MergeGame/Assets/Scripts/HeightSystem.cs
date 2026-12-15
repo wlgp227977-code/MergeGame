@@ -1,0 +1,54 @@
+using UnityEngine;
+
+/// <summary>
+/// 높이 기록 (docs/game-design.md 8장). 점수 대신 높이를 기록한다.
+/// CURRENT HEIGHT = 토대 표면부터 가장 높은 블록 꼭대기까지 (1 유닛 = 1 m).
+/// 받쳐지지 않은 블록(투하 직후 떨어지는 중, 튕겨 공중에 뜬 블록)은 높이에서 뺀다.
+/// BEST HEIGHT = 현재 높이가 기록을 넘을 때만 갱신. 무너지거나 머지로 낮아져도 유지하고,
+/// 이 컴퓨터에 저장해 재시작(R)·게임을 다시 켠 뒤에도 남는다(#19 결정).
+/// 게임 오버 뒤에는 갱신하지 않는다.
+/// </summary>
+public class HeightSystem
+{
+    public const string BestHeightKey = "MergeGame.BestHeight";
+
+    readonly GameManager game;
+    readonly PieceSpawner spawner;
+    readonly Hud hud;
+
+    public float Current { get; private set; }
+    public float Best { get; private set; }
+
+    public HeightSystem(GameManager owner, PieceSpawner pieceSpawner, Hud heightHud)
+    {
+        game = owner;
+        spawner = pieceSpawner;
+        hud = heightHud;
+        Best = PlayerPrefs.GetFloat(BestHeightKey, 0f);
+        hud.SetHeights(Current, Best);
+    }
+
+    /// <summary>하중 계산 직후(받침 여부가 정해진 뒤) 물리 단계마다 호출한다.</summary>
+    public void Tick()
+    {
+        if (!game.IsPlaying) return;
+
+        float top = GameConfig.FoundationTopY;
+        foreach (var p in spawner.Pieces)
+        {
+            if (p == null || !p.IsReleased || p.IsMerging || !p.IsSupported) continue;
+            top = Mathf.Max(top, p.Collider.bounds.max.y);
+        }
+
+        Current = Mathf.Max(0f, top - GameConfig.FoundationTopY);
+        if (Current > Best)
+        {
+            Best = Current;
+            PlayerPrefs.SetFloat(BestHeightKey, Best);
+        }
+        hud.SetHeights(Current, Best);
+    }
+
+    /// <summary>최고 기록을 디스크에 쓴다 (게임 오버·재시작 때).</summary>
+    public void SaveBest() => PlayerPrefs.Save();
+}
