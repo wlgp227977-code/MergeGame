@@ -20,6 +20,13 @@ public class Piece : MonoBehaviour
     public float OverLineTime { get; private set; }
 
     public Rigidbody2D Body { get; private set; }
+    public BoxCollider2D Collider { get; private set; }
+
+    /// <summary>위에서 받은 하중(자기 무게 제외). WeightSystem이 물리 단계마다 계산한다.</summary>
+    public float Load { get; set; }
+
+    /// <summary>받은 하중이 지지 한계를 넘었다. 균열(#17)이 이 상태를 본다.</summary>
+    public bool IsOverloaded { get; set; }
 
     GameManager game;
 
@@ -45,6 +52,7 @@ public class Piece : MonoBehaviour
         }
 
         Body = GetComponent<Rigidbody2D>();
+        Collider = GetComponent<BoxCollider2D>();
         Body.mass = data.weight;
 
         if (released) Release();

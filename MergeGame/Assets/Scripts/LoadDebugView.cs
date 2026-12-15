@@ -1,0 +1,43 @@
+using UnityEngine;
+
+/// <summary>
+/// 디버그: F1로 켜고 끈다. 블록마다 "받은 하중 / 지지 한계"를 블록 위에 적고, 초과한 블록은 빨간 글씨로 보여 준다.
+/// </summary>
+public class LoadDebugView : MonoBehaviour
+{
+    PieceSpawner spawner;
+    GameInput input;
+    Camera cam;
+    GUIStyle style;
+
+    public bool Visible { get; set; }
+
+    public void Init(PieceSpawner pieceSpawner, GameInput gameInput)
+    {
+        spawner = pieceSpawner;
+        input = gameInput;
+        cam = Camera.main;
+    }
+
+    void Update()
+    {
+        if (input != null && input.ToggleLoadDebug.WasPressedThisFrame()) Visible = !Visible;
+    }
+
+    void OnGUI()
+    {
+        if (!Visible || spawner == null || cam == null) return;
+        style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 14, fontStyle = FontStyle.Bold };
+
+        GUI.Label(new Rect(10, Screen.height - 30, 400, 24), "LOAD DEBUG (F1)  하중 / 지지 한계", style);
+        foreach (var p in spawner.Pieces)
+        {
+            if (p == null || !p.IsReleased) continue;
+            var data = PieceTiers.Get(p.Tier);
+            Vector3 s = cam.WorldToScreenPoint(p.transform.position);
+            string limit = data.isUnlimited ? "∞" : data.loadLimit.ToString("0");
+            style.normal.textColor = p.IsOverloaded ? Color.red : Color.black;
+            GUI.Label(new Rect(s.x - 50, Screen.height - s.y - 12, 100, 24), $"{p.Load:0.#}/{limit}", style);
+        }
+    }
+}
