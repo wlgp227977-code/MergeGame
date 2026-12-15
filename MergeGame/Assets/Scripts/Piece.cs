@@ -11,8 +11,14 @@ public class Piece : MonoBehaviour
     public bool IsMerging { get; set; }
     public bool IsReleased { get; private set; }
 
-    /// <summary>드롭(또는 생성) 후 경과 시간.</summary>
+    /// <summary>착지(발사 후 첫 충돌, 머지로 생성된 조각은 생성 시점) 후 경과 시간.</summary>
     public float AliveTime { get; private set; }
+
+    /// <summary>발사된 대포알이 처음 무언가에 닿았는지. 날아가는 동안은 경계선 판정을 하지 않는다.</summary>
+    public bool IsLanded { get; private set; }
+
+    /// <summary>경고·머지 효과에 쓰는 부드러운 빛 스프라이트.</summary>
+    public Sprite GlowSprite => warningGlow != null ? warningGlow.sprite : null;
 
     /// <summary>윗면이 경계선 위에 머문 연속 시간. 게임오버 판정은 GameOverWatcher가 한다.</summary>
     public float OverLineTime { get; private set; }
@@ -44,7 +50,11 @@ public class Piece : MonoBehaviour
         Body = GetComponent<Rigidbody2D>();
         Body.mass = data.Radius * data.Radius;
 
-        if (released) Release();
+        if (released)
+        {
+            Release();
+            IsLanded = true; // 머지로 생긴 조각은 이미 컨테이너 안에 있다
+        }
         else Body.simulated = false;
     }
 
@@ -68,6 +78,8 @@ public class Piece : MonoBehaviour
             return;
         }
 
+        if (!IsLanded) return;
+
         AliveTime += Time.deltaTime;
 
         float top = transform.position.y + PieceTiers.Get(Tier).Radius;
@@ -79,7 +91,7 @@ public class Piece : MonoBehaviour
         UpdateWarningGlow();
     }
 
-    // [변형 자리] 경계선 접촉 경고(docs/game-design.md)의 연출은 여기서 바꾼다.
+    // 경계선 접촉 경고(docs/game-design.md): 닿은 조각 주위가 붉게 빛나고 1초에 한 번 깜빡인다.
     void UpdateWarningGlow()
     {
         if (warningGlow == null) return;
@@ -96,7 +108,15 @@ public class Piece : MonoBehaviour
         warningGlow.color = c;
     }
 
-    void OnCollisionEnter2D(Collision2D c) => TryMerge(c);
+    void OnCollisionEnter2D(Collision2D c)
+    {
+        if (IsReleased && !IsLanded)
+        {
+            IsLanded = true;
+            AliveTime = 0f;
+        }
+        TryMerge(c);
+    }
     void OnCollisionStay2D(Collision2D c) => TryMerge(c);
 
     void TryMerge(Collision2D c)

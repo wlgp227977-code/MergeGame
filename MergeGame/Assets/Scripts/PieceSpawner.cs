@@ -34,6 +34,16 @@ public class PieceSpawner
         Object.Destroy(piece.gameObject);
     }
 
+    /// <summary>컨테이너를 빗나가 화면 아래로 떨어진 대포알을 없앤다.</summary>
+    public void DespawnOutOfBounds()
+    {
+        for (int i = pieces.Count - 1; i >= 0; i--)
+        {
+            var p = pieces[i];
+            if (p != null && p.IsReleased && p.transform.position.y < GameConfig.OutOfBoundsY) Despawn(p);
+        }
+    }
+
     /// <summary>외부에서 파괴된 조각을 목록에서 정리한다.</summary>
     public void RemoveMissing() => pieces.RemoveAll(p => p == null);
 }

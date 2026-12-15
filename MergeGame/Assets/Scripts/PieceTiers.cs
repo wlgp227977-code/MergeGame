@@ -39,7 +39,7 @@ public static class PieceTiers
         }
     }
 
-    // [변형 자리] 대포알 색 변경(docs/game-design.md)은 이 표의 외형만 바꾼다.
+    // 대포알 색(docs/game-design.md): 연두색·짙은 색을 뺀 파스텔 톤. 외형은 이 표에서만 바꾼다.
     public static readonly Tier[] All =
     {
         // 연두 계열을 뺀 파스텔 톤. 인접 단계끼리 색상이 겹치지 않게 배치.

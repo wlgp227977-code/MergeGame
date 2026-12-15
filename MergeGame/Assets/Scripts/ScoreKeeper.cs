@@ -13,7 +13,7 @@ public class ScoreKeeper
         merges.Merged += OnMerged;
     }
 
-    void OnMerged(int tier, Vector2 position) => Add(PieceTiers.Get(tier).Score);
+    void OnMerged(MergeInfo info) => Add(PieceTiers.Get(info.ResultTier).Score);
 
     void Add(int amount)
     {

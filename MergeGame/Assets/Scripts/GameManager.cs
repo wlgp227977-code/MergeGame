@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 한 판을 조립하고 상태(진행/게임오버)와 재시작을 맡는다.
-/// 역할: 드롭 = Dropper, 조각 생성·목록 = PieceSpawner, 머지 판정 = MergeRules, 머지 실행 = MergeResolver,
+/// 역할: 발사 = Cannon, 머지 효과 = MergeFlash, 조각 생성·목록 = PieceSpawner, 머지 판정 = MergeRules, 머지 실행 = MergeResolver,
 /// 점수 = ScoreKeeper, 게임오버 판정 = GameOverWatcher.
 /// </summary>
 public class GameManager : MonoBehaviour
@@ -21,7 +21,7 @@ public class GameManager : MonoBehaviour
     public bool IsPlaying => CurrentState == State.Playing;
     public int Score => scoreKeeper.Score;
     public IReadOnlyList<Piece> Pieces => spawner.Pieces;
-    public Dropper Dropper { get; private set; }
+    public Cannon Cannon { get; private set; }
     public MergeResolver Merger { get; private set; }
 
     GameInput input;
@@ -49,9 +49,9 @@ public class GameManager : MonoBehaviour
         scoreKeeper = new ScoreKeeper(hud, Merger);
         gameOverWatcher = new GameOverWatcher(spawner);
 
-        // [변형 자리] 대포 발사(docs/game-design.md)는 Dropper 대신 발사 컴포넌트를 여기서 붙인다.
-        Dropper = new GameObject("Dropper").AddComponent<Dropper>();
-        Dropper.Init(this, spawner, input, circleSprite);
+        new GameObject("MergeFlash").AddComponent<MergeFlash>().Init(Merger, piecePrefab.GlowSprite != null ? piecePrefab.GlowSprite : circleSprite);
+        Cannon = new GameObject("Cannon").AddComponent<Cannon>();
+        Cannon.Init(this, spawner, input, circleSprite);
     }
 
     void Update()
@@ -64,6 +64,7 @@ public class GameManager : MonoBehaviour
 
         if (!IsPlaying) return;
 
+        spawner.DespawnOutOfBounds();
         if (gameOverWatcher.IsOverLimit()) SetGameOver();
     }
 
