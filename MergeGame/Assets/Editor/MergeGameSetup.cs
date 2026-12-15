@@ -25,6 +25,14 @@ public static class MergeGameSetup
     [MenuItem("MergeGame/Setup Scene & Prefabs")]
     public static void Setup()
     {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("MergeGame setup: Play 모드에서는 실행할 수 없습니다.");
+            return;
+        }
+        // 씬을 Single 모드로 다시 열기 전에 저장하지 않은 변경을 확인한다.
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
         EnsureFolder(ArtDir);
         EnsureFolder(PrefabDir);
 
@@ -224,7 +232,10 @@ public static class MergeGameSetup
         EditorSceneManager.SaveScene(scene);
 
         // 빌드 0번 = 게임 씬. 템플릿 씬은 더 쓰지 않으므로 지운다.
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        var buildScenes = new System.Collections.Generic.List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) };
+        foreach (var s in EditorBuildSettings.scenes)
+            if (s.path != ScenePath && s.path != TemplateScenePath) buildScenes.Add(s);
+        EditorBuildSettings.scenes = buildScenes.ToArray();
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TemplateScenePath) != null)
             AssetDatabase.DeleteAsset(TemplateScenePath);
     }
