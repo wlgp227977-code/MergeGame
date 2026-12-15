@@ -1,7 +1,7 @@
 using UnityEngine;
 
-/// <summary>원형 조각 하나(Piece 프리팹). 같은 단계와 닿으면 머지를 요청하고, 경계선을 넘으면 붉은 빛으로 경고한다.</summary>
-[RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D), typeof(SpriteRenderer))]
+/// <summary>건축자재 블록 하나(Piece 프리팹, 1m 정사각형). 같은 단계와 닿으면 머지를 요청하고, 경계선을 넘으면 붉은 빛으로 경고한다.</summary>
+[RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D), typeof(SpriteRenderer))]
 public class Piece : MonoBehaviour
 {
     [Tooltip("경계선 경고용 붉은 빛 (자식 오브젝트)")]
@@ -27,7 +27,7 @@ public class Piece : MonoBehaviour
         Tier = tier;
 
         var data = PieceTiers.Get(tier);
-        transform.localScale = Vector3.one * (data.Radius * 2f);
+        transform.localScale = Vector3.one * PieceTiers.BlockSize;
 
         var sr = GetComponent<SpriteRenderer>();
         PieceTiers.ApplyLook(sr, tier);
@@ -42,7 +42,7 @@ public class Piece : MonoBehaviour
         }
 
         Body = GetComponent<Rigidbody2D>();
-        Body.mass = data.Radius * data.Radius;
+        Body.mass = data.weight;
 
         if (released) Release();
         else Body.simulated = false;
@@ -70,7 +70,7 @@ public class Piece : MonoBehaviour
 
         AliveTime += Time.deltaTime;
 
-        float top = transform.position.y + PieceTiers.Get(Tier).Radius;
+        float top = transform.position.y + PieceTiers.HalfSize;
         if (AliveTime > GameConfig.OverLineGrace && top > GameConfig.LimitLineY)
             OverLineTime += Time.deltaTime;
         else

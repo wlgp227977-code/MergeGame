@@ -12,10 +12,13 @@ public static class MergeGameSetup
     const string ArtDir = "Assets/Art";
     const string PrefabDir = "Assets/Prefabs";
     const string SceneDir = "Assets/Scenes";
+    const string DataDir = "Assets/Data";
 
     const string CirclePath = ArtDir + "/Circle.png";
     const string GlowPath = ArtDir + "/Glow.png";
     const string SquarePath = ArtDir + "/Square.png";
+    const string BlockPath = ArtDir + "/Block.png";
+    const string MaterialTablePath = DataDir + "/MaterialTable.asset";
     const string MaterialPath = ArtDir + "/Piece.physicsMaterial2D";
     const string PiecePrefabPath = PrefabDir + "/Piece.prefab";
     const string ContainerPrefabPath = PrefabDir + "/Container.prefab";
@@ -35,13 +38,16 @@ public static class MergeGameSetup
 
         EnsureFolder(ArtDir);
         EnsureFolder(PrefabDir);
+        EnsureFolder(DataDir);
 
         var circle = CreateSprite(CirclePath, 128, 128, FilterMode.Bilinear, CirclePixels);
         var glow = CreateSprite(GlowPath, 128, 128, FilterMode.Bilinear, GlowPixels);
         var square = CreateSprite(SquarePath, 4, 4, FilterMode.Point, (x, y, s) => new Color32(255, 255, 255, 255));
+        var block = CreateSprite(BlockPath, 64, 64, FilterMode.Bilinear, BlockPixels);
         var material = CreatePhysicsMaterial();
 
-        CreatePiecePrefab(circle, glow, material);
+        CreateMaterialTable();
+        CreatePiecePrefab(block, glow, material);
         CreateContainerPrefab(square, material);
         AssetDatabase.SaveAssets();
 
@@ -111,6 +117,62 @@ public static class MergeGameSetup
         return new Color32(255, 255, 255, (byte)(alpha * 255));
     }
 
+    /// <summary>1유닛 정사각형 블록. 가장자리 테두리를 살짝 어둡게 해 쌓인 블록이 구분되게 한다.</summary>
+    static Color32 BlockPixels(int x, int y, int size)
+    {
+        int edge = Mathf.Min(Mathf.Min(x, y), Mathf.Min(size - 1 - x, size - 1 - y));
+        byte shade = edge < 3 ? (byte)170 : edge < 5 ? (byte)215 : (byte)255;
+        return new Color32(shade, shade, shade, 255);
+    }
+
+    // ---------- 자재 데이터 (docs/game-design.md 3장) ----------
+
+    static readonly (string file, string name, float weight, float limit, bool unlimited, string hex)[] Materials =
+    {
+        ("Wood",    "나무",      1f,  10f, false, "#C69C6D"),
+        ("Stone",   "돌",        2f,  20f, false, "#9EA3A8"),
+        ("Cement",  "시멘트",    4f,  40f, false, "#D8D2C2"),
+        ("Iron",    "철",        8f,  80f, false, "#5F6B78"),
+        ("Alloy",   "특수 합금", 16f,  0f, true,  "#6FD3E0"),
+    };
+
+    static void CreateMaterialTable()
+    {
+        var list = new MaterialData[Materials.Length];
+        for (int i = 0; i < Materials.Length; i++)
+        {
+            var m = Materials[i];
+            string path = $"{DataDir}/{m.file}.asset";
+            var data = AssetDatabase.LoadAssetAtPath<MaterialData>(path);
+            if (data == null)
+            {
+                data = ScriptableObject.CreateInstance<MaterialData>();
+                AssetDatabase.CreateAsset(data, path);
+            }
+            data.materialName = m.name;
+            data.grade = i + 1;
+            data.weight = m.weight;
+            data.loadLimit = m.limit;
+            data.isUnlimited = m.unlimited;
+            ColorUtility.TryParseHtmlString(m.hex, out data.color);
+            list[i] = data;
+        }
+        for (int i = 0; i < list.Length; i++)
+        {
+            list[i].mergeResult = i + 1 < list.Length ? list[i + 1] : null;
+            EditorUtility.SetDirty(list[i]);
+        }
+
+        var table = AssetDatabase.LoadAssetAtPath<MaterialTable>(MaterialTablePath);
+        if (table == null)
+        {
+            table = ScriptableObject.CreateInstance<MaterialTable>();
+            AssetDatabase.CreateAsset(table, MaterialTablePath);
+        }
+        table.materials = list;
+        EditorUtility.SetDirty(table);
+    }
+
     static PhysicsMaterial2D CreatePhysicsMaterial()
     {
         var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(MaterialPath);
@@ -127,14 +189,14 @@ public static class MergeGameSetup
 
     // ---------- 프리팹 ----------
 
-    static void CreatePiecePrefab(Sprite circle, Sprite glow, PhysicsMaterial2D material)
+    static void CreatePiecePrefab(Sprite block, Sprite glow, PhysicsMaterial2D material)
     {
         var root = new GameObject("Piece");
         var sr = root.AddComponent<SpriteRenderer>();
-        sr.sprite = circle;
+        sr.sprite = block;
 
-        var col = root.AddComponent<CircleCollider2D>();
-        col.radius = 0.5f; // 스프라이트 지름 1유닛 기준, 스케일로 크기 결정
+        var col = root.AddComponent<BoxCollider2D>();
+        col.size = Vector2.one; // 스프라이트 1유닛 기준, 스케일로 크기 결정
         col.sharedMaterial = material;
 
         var body = root.AddComponent<Rigidbody2D>();
@@ -208,7 +270,8 @@ public static class MergeGameSetup
         // OpenScene(Single)이 사용하지 않는 에셋을 언로드하므로, 참조할 에셋은 씬을 연 뒤에 읽는다.
         var piecePrefab = AssetDatabase.LoadAssetAtPath<Piece>(PiecePrefabPath);
         var containerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ContainerPrefabPath);
-        var circle = AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath);
+        var block = AssetDatabase.LoadAssetAtPath<Sprite>(BlockPath);
+        var materialTable = AssetDatabase.LoadAssetAtPath<MaterialTable>(MaterialTablePath);
 
         var cam = Object.FindFirstObjectByType<Camera>();
         if (cam != null)
@@ -221,7 +284,8 @@ public static class MergeGameSetup
         if (game == null) game = new GameObject("Game").AddComponent<GameManager>();
         var so = new SerializedObject(game);
         so.FindProperty("piecePrefab").objectReferenceValue = piecePrefab;
-        so.FindProperty("circleSprite").objectReferenceValue = circle;
+        so.FindProperty("blockSprite").objectReferenceValue = block;
+        so.FindProperty("materialTable").objectReferenceValue = materialTable;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         foreach (var root in scene.GetRootGameObjects())

@@ -20,8 +20,9 @@ public class PieceSpawner
 
     public Piece Spawn(int tier, Vector2 position, bool released = true)
     {
-        var piece = Object.Instantiate(prefab, position, Quaternion.identity, root);
-        piece.name = $"Piece_T{tier}";
+        var data = PieceTiers.Get(tier);
+        var piece = Object.Instantiate(data.prefab != null ? data.prefab : prefab, position, Quaternion.identity, root);
+        piece.name = $"Block_{data.materialName}";
         piece.Init(game, tier, released);
         pieces.Add(piece);
         return piece;
