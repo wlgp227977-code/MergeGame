@@ -15,7 +15,7 @@ public static class MergeGameSetup
     const string DataDir = "Assets/Data";
 
     const string CirclePath = ArtDir + "/Circle.png";
-    const string GlowPath = ArtDir + "/Glow.png";
+    const string OldGlowPath = ArtDir + "/Glow.png"; // 경계선 경고 빛 (#20에서 제거)
     const string SquarePath = ArtDir + "/Square.png";
     const string BlockPath = ArtDir + "/Block.png";
     const string MaterialTablePath = DataDir + "/MaterialTable.asset";
@@ -42,7 +42,6 @@ public static class MergeGameSetup
         EnsureFolder(DataDir);
 
         var circle = CreateSprite(CirclePath, 128, 128, FilterMode.Bilinear, CirclePixels);
-        var glow = CreateSprite(GlowPath, 128, 128, FilterMode.Bilinear, GlowPixels);
         var square = CreateSprite(SquarePath, 4, 4, FilterMode.Point, (x, y, s) => new Color32(255, 255, 255, 255));
         var block = CreateSprite(BlockPath, 64, 64, FilterMode.Bilinear, BlockPixels);
         var cracks = new Sprite[3];
@@ -54,7 +53,7 @@ public static class MergeGameSetup
         var material = CreatePhysicsMaterial();
 
         CreateMaterialTable();
-        CreatePiecePrefab(block, glow, cracks, material);
+        CreatePiecePrefab(block, cracks, material);
         CreateFoundationPrefab(square, material);
         AssetDatabase.SaveAssets();
 
@@ -63,6 +62,10 @@ public static class MergeGameSetup
         // 벽이 있던 이전 컨테이너 프리팹은 씬에서 토대로 바꾼 뒤에 지운다.
         if (AssetDatabase.LoadAssetAtPath<GameObject>(OldContainerPrefabPath) != null)
             AssetDatabase.DeleteAsset(OldContainerPrefabPath);
+
+        // 경계선 경고 빛 스프라이트는 프리팹에서 빠진 뒤에 지운다.
+        if (AssetDatabase.LoadAssetAtPath<Sprite>(OldGlowPath) != null)
+            AssetDatabase.DeleteAsset(OldGlowPath);
 
         AssetDatabase.SaveAssets();
         Debug.Log("MergeGame setup complete: " + ScenePath);
@@ -114,18 +117,6 @@ public static class MergeGameSetup
         float alpha = Mathf.Clamp01(r - d);
         byte shade = d > r - 4f ? (byte)225 : (byte)255;
         return new Color32(shade, shade, shade, (byte)(alpha * 255));
-    }
-
-    /// <summary>중심에서 바깥으로 부드럽게 사라지는 흰 빛. 색은 SpriteRenderer.color로 입힌다.</summary>
-    static Color32 GlowPixels(int x, int y, int size)
-    {
-        float r = size * 0.5f;
-        float dx = x + 0.5f - r, dy = y + 0.5f - r;
-        float t = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy) / r);
-        // 0.6 안쪽은 불투명, 바깥 가장자리까지 smoothstep으로 사라진다.
-        float u = Mathf.InverseLerp(0.6f, 1f, t);
-        float alpha = 1f - u * u * (3f - 2f * u);
-        return new Color32(255, 255, 255, (byte)(alpha * 255));
     }
 
     /// <summary>1유닛 정사각형 블록. 가장자리 테두리를 살짝 어둡게 해 쌓인 블록이 구분되게 한다.</summary>
@@ -234,7 +225,7 @@ public static class MergeGameSetup
 
     // ---------- 프리팹 ----------
 
-    static void CreatePiecePrefab(Sprite block, Sprite glow, Sprite[] cracks, PhysicsMaterial2D material)
+    static void CreatePiecePrefab(Sprite block, Sprite[] cracks, PhysicsMaterial2D material)
     {
         var root = new GameObject("Piece");
         var sr = root.AddComponent<SpriteRenderer>();
@@ -248,14 +239,6 @@ public static class MergeGameSetup
         body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         body.interpolation = RigidbodyInterpolation2D.Interpolate;
 
-        var glowGo = new GameObject("WarningGlow");
-        glowGo.transform.SetParent(root.transform, false);
-        var glowSr = glowGo.AddComponent<SpriteRenderer>();
-        glowSr.sprite = glow;
-        glowSr.color = GameConfig.WarningColor;
-        glowGo.transform.localScale = Vector3.one * GameConfig.WarningGlowScale;
-        glowGo.SetActive(false);
-
         var crackGo = new GameObject("Crack");
         crackGo.transform.SetParent(root.transform, false);
         var crackSr = crackGo.AddComponent<SpriteRenderer>();
@@ -264,7 +247,6 @@ public static class MergeGameSetup
 
         var piece = root.AddComponent<Piece>();
         var so = new SerializedObject(piece);
-        so.FindProperty("warningGlow").objectReferenceValue = glowSr;
         so.FindProperty("crackOverlay").objectReferenceValue = crackSr;
         var stages = so.FindProperty("crackStages");
         stages.arraySize = cracks.Length;
@@ -283,7 +265,6 @@ public static class MergeGameSetup
         float t = GameConfig.FoundationThickness;
 
         CreateBlock(root.transform, square, material, "Slab", new Vector2(0f, GameConfig.FoundationTopY - t * 0.5f), new Vector2(hw * 2f, t), GameConfig.FoundationColor, true);
-        CreateBlock(root.transform, square, material, "LimitLine", new Vector2(0f, GameConfig.LimitLineY), new Vector2(hw * 2f, 0.04f), GameConfig.LimitLineColor, false, 50);
 
         PrefabUtility.SaveAsPrefabAsset(root, FoundationPrefabPath);
         Object.DestroyImmediate(root);
