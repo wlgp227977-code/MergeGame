@@ -145,8 +145,8 @@ public static class MergeGameSetup
         glowGo.transform.SetParent(root.transform, false);
         var glowSr = glowGo.AddComponent<SpriteRenderer>();
         glowSr.sprite = glow;
-        glowSr.color = PieceTiers.WarningColor;
-        glowGo.transform.localScale = Vector3.one * PieceTiers.WarningGlowScale;
+        glowSr.color = GameConfig.WarningColor;
+        glowGo.transform.localScale = Vector3.one * GameConfig.WarningGlowScale;
         glowGo.SetActive(false);
 
         var piece = root.AddComponent<Piece>();
@@ -161,16 +161,16 @@ public static class MergeGameSetup
     static void CreateContainerPrefab(Sprite square, PhysicsMaterial2D material)
     {
         var root = new GameObject("Container");
-        float hw = PieceTiers.ContainerHalfWidth;
-        float t = PieceTiers.WallThickness;
-        float height = PieceTiers.WallTopY - PieceTiers.FloorY;
-        float midY = PieceTiers.FloorY + height * 0.5f;
+        float hw = GameConfig.ContainerHalfWidth;
+        float t = GameConfig.WallThickness;
+        float height = GameConfig.WallTopY - GameConfig.FloorY;
+        float midY = GameConfig.FloorY + height * 0.5f;
 
-        CreateBlock(root.transform, square, material, "Floor", new Vector2(0f, PieceTiers.FloorY - t * 0.5f), new Vector2(hw * 2f + t * 2f, t), PieceTiers.WallColor, true);
-        CreateBlock(root.transform, square, material, "WallLeft", new Vector2(-hw - t * 0.5f, midY), new Vector2(t, height), PieceTiers.WallColor, true);
-        CreateBlock(root.transform, square, material, "WallRight", new Vector2(hw + t * 0.5f, midY), new Vector2(t, height), PieceTiers.WallColor, true);
-        CreateBlock(root.transform, square, material, "Background", new Vector2(0f, midY), new Vector2(hw * 2f, height), PieceTiers.ContainerColor, false, -10);
-        CreateBlock(root.transform, square, material, "LimitLine", new Vector2(0f, PieceTiers.LimitLineY), new Vector2(hw * 2f, 0.04f), PieceTiers.LimitLineColor, false, 50);
+        CreateBlock(root.transform, square, material, "Floor", new Vector2(0f, GameConfig.FloorY - t * 0.5f), new Vector2(hw * 2f + t * 2f, t), GameConfig.WallColor, true);
+        CreateBlock(root.transform, square, material, "WallLeft", new Vector2(-hw - t * 0.5f, midY), new Vector2(t, height), GameConfig.WallColor, true);
+        CreateBlock(root.transform, square, material, "WallRight", new Vector2(hw + t * 0.5f, midY), new Vector2(t, height), GameConfig.WallColor, true);
+        CreateBlock(root.transform, square, material, "Background", new Vector2(0f, midY), new Vector2(hw * 2f, height), GameConfig.ContainerColor, false, -10);
+        CreateBlock(root.transform, square, material, "LimitLine", new Vector2(0f, GameConfig.LimitLineY), new Vector2(hw * 2f, 0.04f), GameConfig.LimitLineColor, false, 50);
 
         PrefabUtility.SaveAsPrefabAsset(root, ContainerPrefabPath);
         Object.DestroyImmediate(root);
@@ -214,7 +214,7 @@ public static class MergeGameSetup
         if (cam != null)
         {
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = PieceTiers.BackgroundColor;
+            cam.backgroundColor = GameConfig.BackgroundColor;
         }
 
         var game = Object.FindFirstObjectByType<GameManager>();
