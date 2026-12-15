@@ -17,7 +17,7 @@ public class Dropper : MonoBehaviour
     float cooldown;
     float x;
 
-    public void Init(GameManager owner, PieceSpawner pieceSpawner, GameInput gameInput, Sprite circle)
+    public void Init(GameManager owner, PieceSpawner pieceSpawner, GameInput gameInput, Sprite blockSprite)
     {
         game = owner;
         spawner = pieceSpawner;
@@ -28,7 +28,7 @@ public class Dropper : MonoBehaviour
         go.transform.SetParent(transform, false);
         go.transform.position = GameConfig.NextPreviewPos;
         nextPreview = go.AddComponent<SpriteRenderer>();
-        nextPreview.sprite = circle;
+        nextPreview.sprite = blockSprite;
 
         NextTier = RollTier();
         SpawnCurrent();
@@ -47,12 +47,12 @@ public class Dropper : MonoBehaviour
     void UpdatePreview()
     {
         PieceTiers.ApplyLook(nextPreview, NextTier);
-        nextPreview.transform.localScale = Vector3.one * (PieceTiers.Get(NextTier).Radius * 2f);
+        nextPreview.transform.localScale = Vector3.one * PieceTiers.BlockSize;
     }
 
     static float ClampX(float worldX, int tier)
     {
-        float limit = GameConfig.ContainerHalfWidth - PieceTiers.Get(tier).Radius - 0.01f;
+        float limit = GameConfig.ContainerHalfWidth - PieceTiers.HalfSize - 0.01f;
         return Mathf.Clamp(worldX, -limit, limit);
     }
 

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23829f59475df9c428b11d62fa2875f1, type: 3}
+  m_Name: Alloy
+  m_EditorClassIdentifier: Assembly-CSharp::MaterialData
+  materialName: "\uD2B9\uC218 \uD569\uAE08"
+  grade: 5
+  weight: 16
+  loadLimit: 0
+  isUnlimited: 1
+  mergeResult: {fileID: 0}
+  color: {r: 0.43529412, g: 0.827451, b: 0.8784314, a: 1}
+  sprite: {fileID: 0}
+  prefab: {fileID: 0}

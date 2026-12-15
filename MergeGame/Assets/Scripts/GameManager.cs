@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// 한 판을 조립하고 상태(진행/게임오버)와 재시작을 맡는다.
@@ -11,11 +12,15 @@ public class GameManager : MonoBehaviour
 {
     public enum State { Playing, GameOver }
 
-    [Tooltip("조각 프리팹 (Assets/Prefabs/Piece.prefab)")]
+    [Tooltip("자재 등급 표 (Assets/Data/MaterialTable.asset)")]
+    [SerializeField] MaterialTable materialTable;
+
+    [Tooltip("공용 블록 프리팹 (Assets/Prefabs/Piece.prefab)")]
     [SerializeField] Piece piecePrefab;
 
-    [Tooltip("다음 조각 미리보기에 쓸 원 스프라이트")]
-    [SerializeField] Sprite circleSprite;
+    [Tooltip("다음 블록 미리보기에 쓸 블록 스프라이트")]
+    [FormerlySerializedAs("circleSprite")]
+    [SerializeField] Sprite blockSprite;
 
     public State CurrentState { get; private set; } = State.Playing;
     public bool IsPlaying => CurrentState == State.Playing;
@@ -32,14 +37,15 @@ public class GameManager : MonoBehaviour
 
     void Awake()
     {
-        if (piecePrefab == null || circleSprite == null)
+        if (materialTable == null || piecePrefab == null || blockSprite == null)
         {
-            Debug.LogError("GameManager: piecePrefab/circleSprite가 비어 있습니다. MergeGame > Setup Scene & Prefabs 메뉴로 다시 셋업하세요.", this);
+            Debug.LogError("GameManager: materialTable/piecePrefab/blockSprite가 비어 있습니다. MergeGame > Setup Scene & Prefabs 메뉴로 다시 셋업하세요.", this);
             enabled = false;
             return;
         }
 
-        input = gameObject.AddComponent<GameInput>();
+        PieceTiers.Use(materialTable);
+        input =gameObject.AddComponent<GameInput>();
         spawner = new PieceSpawner(this, piecePrefab);
 
         hud = new GameObject("HUD").AddComponent<Hud>();
@@ -52,7 +58,7 @@ public class GameManager : MonoBehaviour
         // [변형 자리] 하중(WeightSystem)·균열(CrackSystem)·높이(HeightSystem)는 여기서 붙이고,
         // 머지 → 낙하 → 하중 재계산 → 균열·파괴 → 연쇄 머지 갱신 순서(docs/game-design.md 7장)도 여기서 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
-        Dropper.Init(this, spawner, input, circleSprite);
+        Dropper.Init(this, spawner, input, blockSprite);
     }
 
     void Update()
