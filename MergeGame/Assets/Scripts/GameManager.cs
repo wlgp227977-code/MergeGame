@@ -45,7 +45,7 @@ public class GameManager : MonoBehaviour
         }
 
         PieceTiers.Use(materialTable);
-        input =gameObject.AddComponent<GameInput>();
+        input = gameObject.AddComponent<GameInput>();
         spawner = new PieceSpawner(this, piecePrefab);
 
         hud = new GameObject("HUD").AddComponent<Hud>();
