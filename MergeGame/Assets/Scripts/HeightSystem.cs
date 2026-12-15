@@ -3,7 +3,8 @@ using UnityEngine;
 /// <summary>
 /// 높이 기록 (docs/game-design.md 8장). 점수 대신 높이를 기록한다.
 /// CURRENT HEIGHT = 토대 표면부터 가장 높은 블록 꼭대기까지 (1 유닛 = 1 m).
-/// 받쳐지지 않은 블록(투하 직후 떨어지는 중, 튕겨 공중에 뜬 블록)은 높이에서 뺀다.
+/// 받쳐지지 않은 블록(투하 직후 떨어지는 중, 튕겨 공중에 뜬 블록, 공중의 블록 위에 얹힌 블록)과
+/// 아래로 빠르게 움직이는 블록(무너지는 중)은 높이에서 뺀다.
 /// BEST HEIGHT = 현재 높이가 기록을 넘을 때만 갱신. 무너지거나 머지로 낮아져도 유지하고,
 /// 이 컴퓨터에 저장해 재시작(R)·게임을 다시 켠 뒤에도 남는다(#19 결정).
 /// 게임 오버 뒤에는 갱신하지 않는다.
@@ -37,6 +38,7 @@ public class HeightSystem
         foreach (var p in spawner.Pieces)
         {
             if (p == null || !p.IsReleased || p.IsMerging || !p.IsSupported) continue;
+            if (p.Body.linearVelocity.y < -GameConfig.HeightFallSpeed) continue;
             top = Mathf.Max(top, p.Collider.bounds.max.y);
         }
 

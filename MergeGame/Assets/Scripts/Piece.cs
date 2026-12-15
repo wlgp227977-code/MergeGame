@@ -25,7 +25,7 @@ public class Piece : MonoBehaviour
     /// <summary>받은 하중이 지지 한계를 넘었다. 균열(#17)이 이 상태를 본다.</summary>
     public bool IsOverloaded { get; set; }
 
-    /// <summary>아래에서 받쳐지고 있다(토대나 다른 블록 위). WeightSystem이 계산한다. 높이 기록(#19)은 받쳐진 블록만 센다.</summary>
+    /// <summary>토대까지 블록으로 이어져 받쳐지고 있다(토대 위, 또는 받쳐진 블록 위). WeightSystem이 계산한다. 높이 기록(#19)은 받쳐진 블록만 센다.</summary>
     public bool IsSupported { get; set; }
 
     /// <summary>하중 초과가 이어진 시간. CrackSystem이 관리한다(초과가 풀리면 0).</summary>
