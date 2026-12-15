@@ -2,7 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>한 판의 흐름(드롭 → 머지 → 점수 → 게임오버 → 재시작)을 관리한다. 조각은 Piece 프리팹으로 만든다.</summary>
+/// <summary>
+/// 한 판을 조립하고 상태(진행/게임오버)와 재시작을 맡는다.
+/// 역할: 드롭 = Dropper, 조각 생성·목록 = PieceSpawner, 머지 판정 = MergeRules, 머지 실행 = MergeResolver,
+/// 점수 = ScoreKeeper, 게임오버 판정 = GameOverWatcher.
+/// </summary>
 public class GameManager : MonoBehaviour
 {
     public enum State { Playing, GameOver }
@@ -15,14 +19,16 @@ public class GameManager : MonoBehaviour
 
     public State CurrentState { get; private set; } = State.Playing;
     public bool IsPlaying => CurrentState == State.Playing;
-    public int Score { get; private set; }
-    public IReadOnlyList<Piece> Pieces => pieces;
+    public int Score => scoreKeeper.Score;
+    public IReadOnlyList<Piece> Pieces => spawner.Pieces;
     public Dropper Dropper { get; private set; }
+    public MergeResolver Merger { get; private set; }
 
-    readonly List<Piece> pieces = new List<Piece>();
     GameInput input;
     Hud hud;
-    Transform pieceRoot;
+    PieceSpawner spawner;
+    ScoreKeeper scoreKeeper;
+    GameOverWatcher gameOverWatcher;
 
     void Awake()
     {
@@ -34,13 +40,19 @@ public class GameManager : MonoBehaviour
         }
 
         input = gameObject.AddComponent<GameInput>();
-        pieceRoot = new GameObject("Pieces").transform;
+        spawner = new PieceSpawner(this, piecePrefab);
 
         hud = new GameObject("HUD").AddComponent<Hud>();
         hud.Init();
 
+        Merger = new MergeResolver(this, spawner);
+        scoreKeeper = new ScoreKeeper(hud, Merger);
+        gameOverWatcher = new GameOverWatcher(spawner);
+
+        // [변형 자리] 하중(WeightSystem)·균열(CrackSystem)·높이(HeightSystem)는 여기서 붙이고,
+        // 머지 → 낙하 → 하중 재계산 → 균열·파괴 → 연쇄 머지 갱신 순서(docs/game-design.md 7장)도 여기서 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
-        Dropper.Init(this, input, circleSprite);
+        Dropper.Init(this, spawner, input, circleSprite);
     }
 
     void Update()
@@ -53,55 +65,7 @@ public class GameManager : MonoBehaviour
 
         if (!IsPlaying) return;
 
-        for (int i = pieces.Count - 1; i >= 0; i--)
-        {
-            var p = pieces[i];
-            if (p == null) { pieces.RemoveAt(i); continue; }
-            if (p.OverLineTime >= PieceTiers.OverLineLimit)
-            {
-                SetGameOver();
-                break;
-            }
-        }
-    }
-
-    public Piece SpawnPiece(int tier, Vector2 position, bool released = true)
-    {
-        var piece = Instantiate(piecePrefab, position, Quaternion.identity, pieceRoot);
-        piece.name = $"Piece_T{tier}";
-        piece.Init(this, tier, released);
-        pieces.Add(piece);
-        return piece;
-    }
-
-    /// <summary>같은 단계 두 조각을 두 점의 중간에서 한 단계 위 조각 하나로 합친다.</summary>
-    public void Merge(Piece a, Piece b)
-    {
-        if (!IsPlaying || a.IsMerging || b.IsMerging) return;
-        if (a.Tier != b.Tier || a.Tier >= PieceTiers.MaxTier) return;
-
-        a.IsMerging = true;
-        b.IsMerging = true;
-
-        int nextTier = a.Tier + 1;
-        Vector2 mid = (a.Body.position + b.Body.position) * 0.5f;
-        Vector2 velocity = (a.Body.linearVelocity + b.Body.linearVelocity) * 0.5f;
-
-        pieces.Remove(a);
-        pieces.Remove(b);
-        Destroy(a.gameObject);
-        Destroy(b.gameObject);
-
-        var merged = SpawnPiece(nextTier, mid);
-        merged.Body.linearVelocity = velocity;
-
-        AddScore(PieceTiers.Get(nextTier).Score);
-    }
-
-    void AddScore(int amount)
-    {
-        Score += amount;
-        hud.SetScore(Score);
+        if (gameOverWatcher.IsOverLimit()) SetGameOver();
     }
 
     void SetGameOver()

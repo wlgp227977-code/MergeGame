@@ -68,7 +68,7 @@ public class Hud : MonoBehaviour
     {
         if (cam == null || nextLabel == null) return;
         // NEXT 라벨을 월드 공간의 미리보기 원 위에 맞춘다
-        Vector3 world = (Vector3)Dropper.NextPreviewPos + Vector3.up * 0.9f;
+        Vector3 world = (Vector3)GameConfig.NextPreviewPos + Vector3.up * 0.9f;
         nextLabel.rectTransform.position = cam.WorldToScreenPoint(world);
     }
 }
