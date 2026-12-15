@@ -52,10 +52,11 @@ public class Hud : MonoBehaviour
         t.font = font;
         t.fontSize = size;
         t.alignment = anchor;
-        t.color = Color.white;
+        // 밝은 연두 배경·파스텔 조각 위에서도 읽히도록 짙은 글자 + 흰 외곽선
+        t.color = new Color32(0x2F, 0x3E, 0x46, 0xFF);
         t.horizontalOverflow = HorizontalWrapMode.Overflow;
         t.verticalOverflow = VerticalWrapMode.Overflow;
-        go.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.6f);
+        go.AddComponent<Outline>().effectColor = new Color(1f, 1f, 1f, 0.8f);
         return t;
     }
 

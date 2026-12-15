@@ -2,10 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>한 판의 흐름(드롭 → 머지 → 점수 → 게임오버 → 재시작)을 관리한다. 필요한 오브젝트는 런타임에 만든다.</summary>
+/// <summary>한 판의 흐름(드롭 → 머지 → 점수 → 게임오버 → 재시작)을 관리한다. 조각은 Piece 프리팹으로 만든다.</summary>
 public class GameManager : MonoBehaviour
 {
     public enum State { Playing, GameOver }
+
+    [Tooltip("조각 프리팹 (Assets/Prefabs/Piece.prefab)")]
+    [SerializeField] Piece piecePrefab;
+
+    [Tooltip("다음 조각 미리보기에 쓸 원 스프라이트")]
+    [SerializeField] Sprite circleSprite;
 
     public State CurrentState { get; private set; } = State.Playing;
     public bool IsPlaying => CurrentState == State.Playing;
@@ -14,22 +20,20 @@ public class GameManager : MonoBehaviour
     public Dropper Dropper { get; private set; }
 
     readonly List<Piece> pieces = new List<Piece>();
-    Sprite circleSprite;
-    Sprite squareSprite;
-    PhysicsMaterial2D material;
     GameInput input;
     Hud hud;
     Transform pieceRoot;
 
     void Awake()
     {
-        circleSprite = CreateCircleSprite(128);
-        squareSprite = CreateSquareSprite();
-        material = new PhysicsMaterial2D("Piece") { friction = 0.2f, bounciness = 0.05f };
+        if (piecePrefab == null || circleSprite == null)
+        {
+            Debug.LogError("GameManager: piecePrefab/circleSprite가 비어 있습니다. MergeGame > Setup Scene & Prefabs 메뉴로 다시 셋업하세요.", this);
+            enabled = false;
+            return;
+        }
 
         input = gameObject.AddComponent<GameInput>();
-
-        BuildContainer();
         pieceRoot = new GameObject("Pieces").transform;
 
         hud = new GameObject("HUD").AddComponent<Hud>();
@@ -63,11 +67,9 @@ public class GameManager : MonoBehaviour
 
     public Piece SpawnPiece(int tier, Vector2 position, bool released = true)
     {
-        var go = new GameObject($"Piece_T{tier}");
-        go.transform.SetParent(pieceRoot, false);
-        go.transform.position = position;
-        var piece = go.AddComponent<Piece>();
-        piece.Init(this, tier, circleSprite, material, released);
+        var piece = Instantiate(piecePrefab, position, Quaternion.identity, pieceRoot);
+        piece.name = $"Piece_T{tier}";
+        piece.Init(this, tier, released);
         pieces.Add(piece);
         return piece;
     }
@@ -111,63 +113,5 @@ public class GameManager : MonoBehaviour
     public void Restart()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-    }
-
-    void BuildContainer()
-    {
-        var root = new GameObject("Container").transform;
-        float hw = PieceTiers.ContainerHalfWidth;
-        float t = PieceTiers.WallThickness;
-        float height = PieceTiers.WallTopY - PieceTiers.FloorY;
-        var wallColor = new Color(0.75f, 0.75f, 0.8f);
-
-        CreateBlock(root, "Floor", new Vector2(0f, PieceTiers.FloorY - t * 0.5f), new Vector2(hw * 2f + t * 2f, t), wallColor, true);
-        CreateBlock(root, "WallLeft", new Vector2(-hw - t * 0.5f, PieceTiers.FloorY + height * 0.5f), new Vector2(t, height), wallColor, true);
-        CreateBlock(root, "WallRight", new Vector2(hw + t * 0.5f, PieceTiers.FloorY + height * 0.5f), new Vector2(t, height), wallColor, true);
-        CreateBlock(root, "Background", new Vector2(0f, PieceTiers.FloorY + height * 0.5f), new Vector2(hw * 2f, height), new Color(0f, 0f, 0f, 0.25f), false, -10);
-        CreateBlock(root, "LimitLine", new Vector2(0f, PieceTiers.LimitLineY), new Vector2(hw * 2f, 0.04f), new Color(1f, 0.25f, 0.25f, 0.9f), false, 50);
-    }
-
-    void CreateBlock(Transform parent, string name, Vector2 pos, Vector2 size, Color color, bool solid, int order = 0)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        go.transform.position = pos;
-        go.transform.localScale = new Vector3(size.x, size.y, 1f);
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = squareSprite;
-        sr.color = color;
-        sr.sortingOrder = order;
-        if (solid) go.AddComponent<BoxCollider2D>().sharedMaterial = material;
-    }
-
-    static Sprite CreateCircleSprite(int size)
-    {
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-        var pixels = new Color32[size * size];
-        float r = size * 0.5f;
-        for (int y = 0; y < size; y++)
-        for (int x = 0; x < size; x++)
-        {
-            float dx = x + 0.5f - r, dy = y + 0.5f - r;
-            float d = Mathf.Sqrt(dx * dx + dy * dy);
-            // 가장자리 1px 안티앨리어싱, 안쪽 테두리는 살짝 어둡게
-            float alpha = Mathf.Clamp01(r - d);
-            byte shade = d > r - 4f ? (byte)200 : (byte)255;
-            pixels[y * size + x] = new Color32(shade, shade, shade, (byte)(alpha * 255));
-        }
-        tex.SetPixels32(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-    }
-
-    static Sprite CreateSquareSprite()
-    {
-        var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-        var pixels = new Color32[16];
-        for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 255);
-        tex.SetPixels32(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
     }
 }
