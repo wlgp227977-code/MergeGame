@@ -6,7 +6,7 @@ using UnityEngine.Serialization;
 /// <summary>
 /// 한 판을 조립하고 상태(진행/게임오버)와 재시작을 맡는다.
 /// 역할: 드롭 = Dropper, 조각 생성·목록 = PieceSpawner, 머지 판정 = MergeRules, 머지 실행 = MergeResolver,
-/// 점수 = ScoreKeeper, 게임오버 판정 = GameOverWatcher.
+/// 높이 기록 = HeightSystem, 게임오버 판정 = GameOverWatcher.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -24,18 +24,17 @@ public class GameManager : MonoBehaviour
 
     public State CurrentState { get; private set; } = State.Playing;
     public bool IsPlaying => CurrentState == State.Playing;
-    public int Score => scoreKeeper.Score;
     public IReadOnlyList<Piece> Pieces => spawner.Pieces;
     public Dropper Dropper { get; private set; }
     public MergeResolver Merger { get; private set; }
     public WeightSystem Weights { get; private set; }
     public CrackSystem Cracks { get; private set; }
+    public HeightSystem Height { get; private set; }
     public StructureSystem Structure { get; private set; }
 
     GameInput input;
     Hud hud;
     PieceSpawner spawner;
-    ScoreKeeper scoreKeeper;
     GameOverWatcher gameOverWatcher;
 
     void Awake()
@@ -55,14 +54,14 @@ public class GameManager : MonoBehaviour
         hud.Init();
 
         Merger = new MergeResolver(this, spawner);
-        scoreKeeper = new ScoreKeeper(hud, Merger);
+        Height = new HeightSystem(this, spawner, hud);
         gameOverWatcher = new GameOverWatcher(spawner);
         Weights = new WeightSystem(spawner);
         Cracks = new CrackSystem(this, spawner, blockSprite);
-        Structure = new StructureSystem(this, spawner, Weights, Cracks, Merger);
+        Structure = new StructureSystem(this, spawner, Weights, Height, Cracks, Merger);
         new GameObject("LoadDebugView").AddComponent<LoadDebugView>().Init(spawner, input);
 
-        // [변형 자리] 높이(HeightSystem)는 여기서 붙인다. 갱신 순서는 StructureSystem이 관리한다.
+        // 갱신 순서는 StructureSystem이 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
         Dropper.Init(this, spawner, input, blockSprite);
     }
@@ -90,10 +89,12 @@ public class GameManager : MonoBehaviour
     {
         CurrentState = State.GameOver;
         hud.ShowGameOver(true);
+        Height.SaveBest();
     }
 
     public void Restart()
     {
+        Height?.SaveBest();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }
