@@ -7,12 +7,14 @@ public class GameInput : MonoBehaviour
     public InputAction Point { get; private set; }
     public InputAction Drop { get; private set; }
     public InputAction Restart { get; private set; }
+    public InputAction ToggleLoadDebug { get; private set; }
 
     void Awake()
     {
         Point = new InputAction("Point", InputActionType.Value, "<Pointer>/position", expectedControlType: "Vector2");
         Drop = new InputAction("Drop", InputActionType.Button, "<Mouse>/leftButton");
         Restart = new InputAction("Restart", InputActionType.Button, "<Keyboard>/r");
+        ToggleLoadDebug = new InputAction("ToggleLoadDebug", InputActionType.Button, "<Keyboard>/f1");
     }
 
     void OnEnable()
@@ -20,6 +22,7 @@ public class GameInput : MonoBehaviour
         Point.Enable();
         Drop.Enable();
         Restart.Enable();
+        ToggleLoadDebug.Enable();
     }
 
     void OnDisable()
@@ -27,6 +30,7 @@ public class GameInput : MonoBehaviour
         Point.Disable();
         Drop.Disable();
         Restart.Disable();
+        ToggleLoadDebug.Disable();
     }
 
     void OnDestroy()
@@ -34,5 +38,6 @@ public class GameInput : MonoBehaviour
         Point.Dispose();
         Drop.Dispose();
         Restart.Dispose();
+        ToggleLoadDebug.Dispose();
     }
 }

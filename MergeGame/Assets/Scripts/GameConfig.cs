@@ -16,6 +16,10 @@ public static class GameConfig
     public const float MergeMaxAngle = 15f;         // 두 블록 방향 차이가 이 이하일 때만 면 인접
     public const float MergeTieEpsilon = 0.05f;     // 결과 위치 비교에서 같은 높이·거리로 보는 오차
 
+    // 하중 (docs/game-design.md 5장)
+    public const float SupportContactDepth = 0.25f; // 접촉점이 블록 중심보다 이만큼 아래여야 지지로 본다 (옆면 접촉 제외)
+    public const float LoadEpsilon = 0.001f;        // 지지 한계와 같은 하중은 초과가 아니다
+
     // 투하
     // [변형 자리] 투하 위치·방식(docs/game-design.md 10장, 미정)은 여기에 둔다.
     public const float DropY = 3.9f;

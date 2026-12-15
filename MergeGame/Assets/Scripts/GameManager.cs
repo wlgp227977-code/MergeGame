@@ -28,6 +28,7 @@ public class GameManager : MonoBehaviour
     public IReadOnlyList<Piece> Pieces => spawner.Pieces;
     public Dropper Dropper { get; private set; }
     public MergeResolver Merger { get; private set; }
+    public WeightSystem Weights { get; private set; }
 
     GameInput input;
     Hud hud;
@@ -54,8 +55,10 @@ public class GameManager : MonoBehaviour
         Merger = new MergeResolver(this, spawner);
         scoreKeeper = new ScoreKeeper(hud, Merger);
         gameOverWatcher = new GameOverWatcher(spawner);
+        Weights = new WeightSystem(spawner);
+        new GameObject("LoadDebugView").AddComponent<LoadDebugView>().Init(spawner, input);
 
-        // [변형 자리] 하중(WeightSystem)·균열(CrackSystem)·높이(HeightSystem)는 여기서 붙이고,
+        // [변형 자리] 균열(CrackSystem)·높이(HeightSystem)는 여기서 붙이고,
         // 머지 → 낙하 → 하중 재계산 → 균열·파괴 → 연쇄 머지 갱신 순서(docs/game-design.md 7장)도 여기서 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
         Dropper.Init(this, spawner, input, blockSprite);
@@ -63,7 +66,10 @@ public class GameManager : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (enabled && Merger != null) Merger.Tick();
+        if (Merger == null) return;
+        // 갱신 순서(docs/game-design.md 7장): 머지 → (물리: 낙하·충돌) → 하중 재계산
+        Merger.Tick();
+        Weights.Tick();
     }
 
     void Update()
