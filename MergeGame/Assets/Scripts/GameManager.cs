@@ -63,7 +63,7 @@ public class GameManager : MonoBehaviour
 
         // 화면 (#32): 탑을 따라가는 카메라, 하늘 배경, 최고 높이 표시선
         var cam = Camera.main;
-        if (cam != null) cam.gameObject.AddComponent<CameraFollow>().Init(this);
+        if (cam != null) cam.gameObject.AddComponent<CameraFollow>().Init(this, input);
         new GameObject("Sky").AddComponent<SkyBackground>().Init(cam);
         new GameObject("BestHeightLine").AddComponent<BestHeightLine>().Init(this, hud);
 

@@ -8,6 +8,10 @@ public class GameInput : MonoBehaviour
     public InputAction Drop { get; private set; }
     public InputAction Restart { get; private set; }
     public InputAction ToggleLoadDebug { get; private set; }
+    /// <summary>카메라 위/아래 이동 (#67): 위 화살표 +1, 아래 화살표 -1.</summary>
+    public InputAction CameraMove { get; private set; }
+    /// <summary>카메라 원위치 (#67).</summary>
+    public InputAction CameraReset { get; private set; }
 
     void Awake()
     {
@@ -15,6 +19,11 @@ public class GameInput : MonoBehaviour
         Drop = new InputAction("Drop", InputActionType.Button, "<Mouse>/leftButton");
         Restart = new InputAction("Restart", InputActionType.Button, "<Keyboard>/r");
         ToggleLoadDebug = new InputAction("ToggleLoadDebug", InputActionType.Button, "<Keyboard>/f1");
+        CameraMove = new InputAction("CameraMove", InputActionType.Value, expectedControlType: "Axis");
+        CameraMove.AddCompositeBinding("1DAxis")
+            .With("Negative", "<Keyboard>/downArrow")
+            .With("Positive", "<Keyboard>/upArrow");
+        CameraReset = new InputAction("CameraReset", InputActionType.Button, "<Keyboard>/space");
     }
 
     void OnEnable()
@@ -23,6 +32,8 @@ public class GameInput : MonoBehaviour
         Drop.Enable();
         Restart.Enable();
         ToggleLoadDebug.Enable();
+        CameraMove.Enable();
+        CameraReset.Enable();
     }
 
     void OnDisable()
@@ -31,6 +42,8 @@ public class GameInput : MonoBehaviour
         Drop.Disable();
         Restart.Disable();
         ToggleLoadDebug.Disable();
+        CameraMove.Disable();
+        CameraReset.Disable();
     }
 
     void OnDestroy()
@@ -39,5 +52,7 @@ public class GameInput : MonoBehaviour
         Drop.Dispose();
         Restart.Dispose();
         ToggleLoadDebug.Dispose();
+        CameraMove.Dispose();
+        CameraReset.Dispose();
     }
 }
