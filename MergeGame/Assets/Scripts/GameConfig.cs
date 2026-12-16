@@ -51,8 +51,10 @@ public static class GameConfig
     public const float BestLineThickness = 0.06f;
     public static readonly Color BestLineColor = new Color(1f, 1f, 1f, 0.85f); // 하늘색·남색 모두에서 보이는 흰색
 
-    // 하늘 배경 (#32): 토대 높이 하늘색 → SkyNavyHeight(m)에서 남색, 그 위는 남색
+    // 하늘 배경 (#32, #34): 토대 높이 연두 → SkySkyHeight(m)에서 하늘색 → SkyNavyHeight(m)에서 남색, 그 위는 남색
+    public const float SkySkyHeight = 10f;
     public const float SkyNavyHeight = 30f;
+    public static readonly Color SkyGroundColor = new Color32(0xC8, 0xF0, 0x8F, 0xFF); // 연두 (처음 배경색)
     public static readonly Color SkyBottomColor = new Color32(0x8E, 0xD3, 0xF5, 0xFF); // 하늘색
     public static readonly Color SkyTopColor = new Color32(0x16, 0x21, 0x46, 0xFF);    // 남색 (카메라 배경색)
 
