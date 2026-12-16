@@ -20,7 +20,7 @@ public class MergeResolver
     }
 
     /// <summary>
-    /// 물리 단계마다 면으로 맞닿은 같은 등급 블록 쌍을 찾아 머지한다.
+    /// 물리 단계마다 맞닿은(면·모서리) 같은 등급 블록 쌍을 찾아 머지한다.
     /// 결과물이 다시 같은 등급과 맞닿아 있으면 다음 단계에서 이어서 머지된다(연쇄 머지).
     /// 한 블록이 여러 이웃과 맞닿으면 고유 ID가 낮은 쌍부터 처리한다(목록이 생성 순서 = ID 순).
     /// </summary>
@@ -39,7 +39,7 @@ public class MergeResolver
         {
             var a = snapshot[i];
             var b = snapshot[j];
-            if (!MergeRules.CanMerge(a, b) || !MergeRules.AreFaceAdjacent(a, b)) continue;
+            if (!MergeRules.CanMerge(a, b) || !MergeRules.AreTouching(a, b)) continue;
             Merge(a, b);
             break; // a는 사라졌다
         }
