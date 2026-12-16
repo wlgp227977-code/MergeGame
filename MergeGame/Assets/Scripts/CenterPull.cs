@@ -12,7 +12,8 @@ using UnityEngine;
 /// 움직이는 블록: 받쳐진(토대까지 이어진) 블록 중 아직 자리 잡지 않았고,
 /// 평평하게 놓여(3° 이내) 흔들리지 않으며, 위아래로 움직이지 않는 블록.
 /// 위에 블록이 얹혀 있어도 미끄러진다(#46). 얹힌 블록들(그 위의 블록까지)은 같은 속도로 함께 옮겨, 블록끼리 마찰로 끌리거나 흔들리지 않게 한다.
-/// 얹힌 블록이 다른 블록에도 걸쳐 있거나 아직 내려앉는(튕기는·흔들리는) 중이면 자리 잡지 않고 기다린다.
+/// 얹힌 블록이 아직 내려앉는(튕기는·흔들리는) 중이면 자리 잡지 않고 기다린다.
+/// 얹힌 블록이 다른 블록에도 걸쳐 있으면 그 블록은 제자리에 붙잡고 아래 블록만 미끄러진다(#64). 붙잡은 블록이 떨어질 수 있으면 기다린다.
 /// 옆 블록에 닿았는지는 함께 움직이는 블록 전부로 살핀다(위층 블록이 옆 블록을 밀지 않게).
 /// 다른 블록 위에 놓인 블록은 받침 블록 중심에서 (반폭 - CenterPullEdgeMargin)까지만 걸쳐 나간다(무게중심은 받침 위, 떨어지지 않음).
 /// 받침 범위는 받침 블록과 아래 줄에서 맞닿아 이어진 블록들 전체다(#58: 1 mm 미만 높이 차로 접촉이 빠져도 이어진 바닥 위를 미끄러짐).
@@ -34,6 +35,7 @@ public class CenterPull
     readonly Dictionary<Piece, List<Piece>> riders = new Dictionary<Piece, List<Piece>>(); // 블록 → 바로 위에 얹힌 블록들 (이번 단계)
     readonly List<Piece> stack = new List<Piece>();       // 함께 움직일 블록 (맨 앞이 미끄러지는 블록)
     readonly HashSet<Piece> stackSet = new HashSet<Piece>();
+    readonly List<Piece> pinned = new List<Piece>();      // 묶음 위에 얹혔지만 묶음 밖 블록에도 걸쳐 있어 제자리에 붙잡을 블록 (#64)
     readonly List<(Piece piece, float vx)> carries = new List<(Piece, float)>(); // 이번 단계에 얹힌 블록에 그대로 줄 가로 속도
 
     public CenterPull(PieceSpawner pieceSpawner, WeightSystem weightSystem)
@@ -105,9 +107,9 @@ public class CenterPull
                 continue;
             }
 
-            if (!CollectStack(p))
+            if (!CollectStack(p, dir))
             {
-                // 얹힌 블록이 다른 블록에도 걸쳐 있거나 아직 내려앉는 중: 자리 잡지 않고 기다린다
+                // 얹힌 블록이 아직 내려앉는 중이거나, 걸친 블록이 떨어질 수 있음: 자리 잡지 않고 기다린다
                 if (wasSliding) StopSliding(p);
                 continue;
             }
@@ -151,6 +153,8 @@ public class CenterPull
             foreach (var s in weights.SupportersOf(q))
             {
                 if (s == null) continue;
+                // 같은 층 옆 블록은 높이가 미세하게 달라 받침 목록에 끼기도 한다: 한 칸 위에 있는 블록만 얹힌 블록으로 본다
+                if (q.Body.position.y - s.Body.position.y < PieceTiers.HalfSize) continue;
                 if (!riders.TryGetValue(s, out var list)) riders[s] = list = new List<Piece>();
                 list.Add(q);
             }
@@ -159,12 +163,15 @@ public class CenterPull
 
     /// <summary>
     /// p와 그 위에 얹힌 블록 전부(위의 위까지)를 stack에 모은다.
-    /// 얹힌 블록이 이 묶음 밖의 블록·토대에도 걸쳐 있거나, 기울어졌거나 흔들리거나 위아래로 움직이는 중이면 false (함께 옮길 수 없음).
+    /// 얹힌 블록이 기울어졌거나 흔들리거나 위아래로 움직이는 중이면 false (곧 내려앉으니 기다림).
+    /// 묶음 밖 블록에도 걸쳐 있는 블록(과 그 위 블록)은 묶음에서 빼고, 묶음 위에 직접 걸친 블록은 pinned에 모아 제자리에 붙잡는다(#64).
+    /// 붙잡은 블록이 묶음이 빠져나간 뒤 떨어질 수 있으면 false (기다림). dir = 묶음이 갈 방향 (0이면 멈추는 중).
     /// </summary>
-    bool CollectStack(Piece p)
+    bool CollectStack(Piece p, float dir)
     {
         stack.Clear();
         stackSet.Clear();
+        pinned.Clear();
         stack.Add(p);
         stackSet.Add(p);
         for (int i = 0; i < stack.Count; i++)
@@ -179,15 +186,68 @@ public class CenterPull
             var q = stack[i];
             if (q.IsMerging || weights.IsOnFoundation(q)) return false;
             if (!IsUpright(q) || Mathf.Abs(q.Body.linearVelocity.y) > GameConfig.CenterPullMaxFallSpeed) return false;
-            foreach (var s in weights.SupportersOf(q))
-                if (s == null || !stackSet.Contains(s)) return false; // 묶음 밖 블록에도 걸쳐 있음
+        }
+
+        // 묶음 밖 블록에도 걸친 블록은 묶음에서 뺀다. 빠진 블록 위의 블록도 같은 이유로 다음 바퀴에 빠진다.
+        bool removed = true;
+        while (removed)
+        {
+            removed = false;
+            for (int i = stack.Count - 1; i >= 1; i--)
+            {
+                var q = stack[i];
+                foreach (var s in weights.SupportersOf(q))
+                {
+                    if (s != null && stackSet.Contains(s)) continue;
+                    stack.RemoveAt(i);
+                    stackSet.Remove(q);
+                    removed = true;
+                    break;
+                }
+            }
+        }
+
+        // 묶음 위에 직접 걸친 블록: 제자리에 붙잡는다. 떨어질 수 있으면 기다린다.
+        foreach (var m in stack)
+        {
+            if (!riders.TryGetValue(m, out var list)) continue;
+            foreach (var q in list)
+            {
+                if (stackSet.Contains(q) || pinned.Contains(q)) continue;
+                if (!SafeToPin(q, m, dir)) return false;
+                pinned.Add(q);
+            }
         }
         return true;
     }
 
     /// <summary>
+    /// 걸친 블록 q 아래에서 묶음 블록 m이 dir 쪽으로 빠져나가도 q가 떨어지지 않으면 true.
+    /// m이 q의 다른 받침 쪽으로 가거나(받침 면이 줄지 않음), q 중심이 다른 받침만으로 걸칠 수 있는 범위 안이면 안전하다.
+    /// </summary>
+    bool SafeToPin(Piece q, Piece m, float dir)
+    {
+        if (dir == 0f) return true;
+        float lo = float.MaxValue, hi = float.MinValue;
+        bool toward = true;
+        foreach (var s in weights.SupportersOf(q))
+        {
+            if (s == null || stackSet.Contains(s)) continue;
+            lo = Mathf.Min(lo, s.Body.position.x);
+            hi = Mathf.Max(hi, s.Body.position.x);
+            if ((s.Body.position.x - m.Body.position.x) * dir <= 0f) toward = false;
+        }
+        if (lo > hi) return false; // 묶음 밖 받침이 없음
+        if (toward) return true;
+        float reach = PieceTiers.HalfSize - GameConfig.CenterPullEdgeMargin;
+        float x = q.Body.position.x;
+        return x >= lo - reach && x <= hi + reach;
+    }
+
+    /// <summary>
     /// 이번 단계에 움직이거나 멈춘 블록의 가로 속도를 그 위에 얹힌 블록 전부에 그대로 준다.
     /// 위에서부터 적용해, 여러 층이 겹치면 가장 아래 블록의 속도가 남는다(묶음 전체가 한 덩어리로 움직임).
+    /// 묶음 밖 블록에도 걸친 블록은 가로 속도를 0으로 붙잡아, 아래 블록 마찰에 끌려가지 않게 한다(#64).
     /// </summary>
     void ApplyCarries()
     {
@@ -195,12 +255,18 @@ public class CenterPull
         carries.Sort((a, b) => b.piece.Body.position.y.CompareTo(a.piece.Body.position.y));
         foreach (var (piece, vx) in carries)
         {
-            CollectStack(piece);
+            CollectStack(piece, vx == 0f ? 0f : Mathf.Sign(vx));
             for (int i = 1; i < stack.Count; i++)
             {
                 var v = stack[i].Body.linearVelocity;
                 v.x = vx;
                 stack[i].Body.linearVelocity = v;
+            }
+            foreach (var r in pinned)
+            {
+                var v = r.Body.linearVelocity;
+                v.x = 0f;
+                r.Body.linearVelocity = v;
             }
         }
     }
