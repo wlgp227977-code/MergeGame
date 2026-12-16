@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using UnityEditor.U2D.Sprites;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -18,6 +20,7 @@ public static class MergeGameSetup
     const string OldGlowPath = ArtDir + "/Glow.png"; // 경계선 경고 빛 (#20에서 제거)
     const string SquarePath = ArtDir + "/Square.png";
     const string BlockPath = ArtDir + "/Block.png";
+    const string PlatformArtPath = ArtDir + "/Platform.png"; // 토대 이미지 (#42)
     const string MaterialTablePath = DataDir + "/MaterialTable.asset";
     const string MaterialPath = ArtDir + "/Piece.physicsMaterial2D";
     const string PiecePrefabPath = PrefabDir + "/Piece.prefab";
@@ -54,7 +57,8 @@ public static class MergeGameSetup
 
         CreateMaterialTable();
         CreatePiecePrefab(block, cracks, material);
-        CreateFoundationPrefab(square, material);
+        var platform = ImportArt(PlatformArtPath, 1024, new Vector2(0.5f, 1f - GameConfig.PlatformSurface));
+        CreateFoundationPrefab(square, platform, material);
         AssetDatabase.SaveAssets();
 
         CreateScene();
@@ -161,15 +165,95 @@ public static class MergeGameSetup
         return Vector2.Distance(p, a + ab * t);
     }
 
+    // ---------- 그려 둔 이미지 (#42) ----------
+
+    /// <summary>
+    /// 그려 둔 PNG를 스프라이트로 임포트한다. 원본 파일은 건드리지 않는다.
+    /// 투명한 여백을 빼고 불투명한 부분(알파 200 이상)만 스프라이트로 잘라 쓰고, 큰 원본은 maxSize로 줄여 압축한다.
+    /// pivot은 잘라 낸 영역 기준 비율 (0..1). 파일이 없으면 null.
+    /// </summary>
+    static Sprite ImportArt(string path, int maxSize, Vector2 pivot)
+    {
+        if (!File.Exists(path))
+        {
+            Debug.LogWarning("MergeGame setup: 이미지 없음 " + path);
+            return null;
+        }
+
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Multiple; // 잘라 낸 영역 하나
+        importer.filterMode = FilterMode.Bilinear;
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.mipmapEnabled = false;
+        importer.alphaIsTransparency = true;
+        importer.maxTextureSize = maxSize;
+        importer.textureCompression = TextureImporterCompression.Compressed;
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        settings.spriteMeshType = SpriteMeshType.FullRect; // Sliced로 늘려 그리기 위해
+        importer.SetTextureSettings(settings);
+
+        Rect rect = OpaqueBounds(path);
+        importer.spritePixelsPerUnit = rect.width; // 잘라 낸 폭 = 1유닛 (그릴 때 크기를 다시 지정한다)
+
+        var factory = new SpriteDataProviderFactories();
+        factory.Init();
+        var provider = factory.GetSpriteEditorDataProviderFromObject(importer);
+        provider.InitSpriteEditorDataProvider();
+        var old = provider.GetSpriteRects();
+        var spriteRect = new SpriteRect
+        {
+            name = Path.GetFileNameWithoutExtension(path),
+            rect = rect,
+            alignment = SpriteAlignment.Custom,
+            pivot = pivot,
+            border = Vector4.one, // Sliced로 늘려 그린다 (가장자리 1px만 고정)
+            spriteID = old.Length > 0 ? old[0].spriteID : GUID.Generate(), // 다시 실행해도 같은 스프라이트 ID
+        };
+        provider.SetSpriteRects(new[] { spriteRect });
+        var names = provider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+        names?.SetNameFileIdPairs(new List<SpriteNameFileIdPair> { new SpriteNameFileIdPair(spriteRect.name, spriteRect.spriteID) });
+        provider.Apply();
+        importer.SaveAndReimport();
+
+        foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path))
+            if (asset is Sprite sprite) return sprite;
+        return null;
+    }
+
+    /// <summary>원본 PNG에서 알파 200 이상인 픽셀을 감싸는 사각형 (픽셀, 왼쪽 아래 원점).</summary>
+    static Rect OpaqueBounds(string path)
+    {
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.LoadImage(File.ReadAllBytes(path));
+        int w = tex.width, h = tex.height;
+        var px = tex.GetPixels32();
+        Object.DestroyImmediate(tex);
+
+        int x0 = w, x1 = -1, y0 = h, y1 = -1;
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            if (px[y * w + x].a < 200) continue;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+        }
+        return x1 < 0 ? new Rect(0, 0, w, h) : new Rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    }
+
     // ---------- 자재 데이터 (docs/game-design.md 3장) ----------
 
-    static readonly (string file, string name, float weight, float limit, bool unlimited, string hex)[] Materials =
+    // art: 블록 이미지 파일 (Assets/Art). 색(hex)은 이미지가 없을 때 블록 색, 파괴 파편 색으로 쓴다.
+    static readonly (string file, string name, float weight, float limit, bool unlimited, string hex, string art)[] Materials =
     {
-        ("Wood",    "나무",      1f,  10f, false, "#C69C6D"),
-        ("Stone",   "돌",        2f,  20f, false, "#9EA3A8"),
-        ("Cement",  "시멘트",    4f,  40f, false, "#D8D2C2"),
-        ("Iron",    "철",        8f,  80f, false, "#5F6B78"),
-        ("Alloy",   "특수 합금", 16f,  0f, true,  "#6FD3E0"),
+        ("Wood",    "나무",      1f,  10f, false, "#C69C6D", "wooden block.png"),
+        ("Stone",   "돌",        2f,  20f, false, "#9EA3A8", "stone block.png"),
+        ("Cement",  "시멘트",    4f,  40f, false, "#D8D2C2", "cement block.png"),
+        ("Iron",    "철",        8f,  80f, false, "#5F6B78", "iron block.png"),
+        ("Alloy",   "특수 합금", 16f,  0f, true,  "#6FD3E0", "Special metal block.png"),
     };
 
     static void CreateMaterialTable()
@@ -191,6 +275,7 @@ public static class MergeGameSetup
             data.loadLimit = m.limit;
             data.isUnlimited = m.unlimited;
             ColorUtility.TryParseHtmlString(m.hex, out data.color);
+            data.sprite = ImportArt($"{ArtDir}/{m.art}", 512, new Vector2(0.5f, 0.5f));
             list[i] = data;
         }
         for (int i = 0; i < list.Length; i++)
@@ -257,14 +342,33 @@ public static class MergeGameSetup
         Object.DestroyImmediate(root);
     }
 
-    /// <summary>넓은 토대 하나 (벽 없음). 토대 밖으로 밀려난 블록은 아래로 떨어진다.</summary>
-    static void CreateFoundationPrefab(Sprite square, PhysicsMaterial2D material)
+    /// <summary>
+    /// 넓은 토대 하나 (벽 없음). 토대 밖으로 밀려난 블록은 아래로 떨어진다.
+    /// 토대 이미지가 있으면(#42) 충돌은 Slab 그대로 두고, 이미지를 토대 폭에 맞춰 원래 비율로 블록 뒤에 그린다.
+    /// 이미지의 윗면 선(PlatformSurface)이 토대 윗면에 오고, 풀은 그 위로 블록 뒤에 보인다.
+    /// </summary>
+    static void CreateFoundationPrefab(Sprite square, Sprite platform, PhysicsMaterial2D material)
     {
         var root = new GameObject("Foundation");
         float hw = GameConfig.FoundationHalfWidth;
         float t = GameConfig.FoundationThickness;
 
         CreateBlock(root.transform, square, material, "Slab", new Vector2(0f, GameConfig.FoundationTopY - t * 0.5f), new Vector2(hw * 2f, t), GameConfig.FoundationColor, true);
+
+        if (platform != null)
+        {
+            root.transform.Find("Slab").GetComponent<SpriteRenderer>().enabled = false; // 충돌만 남긴다
+
+            var look = new GameObject("Platform");
+            look.transform.SetParent(root.transform, false);
+            look.transform.localPosition = new Vector2(0f, GameConfig.FoundationTopY);
+            var sr = look.AddComponent<SpriteRenderer>();
+            sr.sprite = platform;
+            sr.drawMode = SpriteDrawMode.Sliced;
+            float width = hw * 2f;
+            sr.size = new Vector2(width, width * platform.rect.height / platform.rect.width);
+            sr.sortingOrder = -1; // 블록 뒤
+        }
 
         PrefabUtility.SaveAsPrefabAsset(root, FoundationPrefabPath);
         Object.DestroyImmediate(root);
