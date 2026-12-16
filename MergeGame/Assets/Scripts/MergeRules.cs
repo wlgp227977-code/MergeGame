@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 머지 판정 규칙 (docs/game-design.md 4장, 2D 정리는 #11):
+/// 머지 판정 규칙 (docs/game-design.md 4장, 2D 정리는 #11, 모서리 접촉 #40):
 /// 어떤 두 블록이 합쳐지는지, 합치면 몇 등급이 되는지, 결과물을 어디에 만드는지.
 /// </summary>
 public static class MergeRules
@@ -16,24 +16,16 @@ public static class MergeRules
     }
 
     /// <summary>
-    /// 면 인접: b가 a의 위/아래/왼쪽/오른쪽 면에 맞닿아 있다.
-    /// 두 블록 방향이 거의 같고(MergeMaxAngle 이내), 맞닿은 면 사이 틈이 MergeFaceGap 이하이며,
-    /// 면이 MergeMinFaceOverlap 이상 겹쳐야 한다. 모서리(대각선)로만 닿은 경우는 겹침이 없어 제외된다.
+    /// 맞닿음 (#40): 두 블록이 면·모서리·기울어진 채 어디로든 MergeTouchGap 이내로 닿아 있다.
+    /// 블록 콜라이더 사이 최단 거리로 판정한다 (겹쳐 있으면 음수).
     /// </summary>
-    public static bool AreFaceAdjacent(Piece a, Piece b)
+    public static bool AreTouching(Piece a, Piece b)
     {
-        float angle = Mathf.Abs(Mathf.DeltaAngle(a.Body.rotation, b.Body.rotation)) % 90f;
-        if (Mathf.Min(angle, 90f - angle) > GameConfig.MergeMaxAngle) return false;
-
-        // a의 로컬 축 기준 b의 상대 위치
-        Vector2 local = Quaternion.Euler(0f, 0f, -a.Body.rotation) * (b.Body.position - a.Body.position);
-        float ax = Mathf.Abs(local.x), ay = Mathf.Abs(local.y);
-        float size = PieceTiers.BlockSize;
-
-        // 좌우 면: 가로 거리 ≈ 1, 세로로 충분히 겹침 / 상하 면: 세로 거리 ≈ 1, 가로로 충분히 겹침
-        bool side = ax >= size - GameConfig.MergeFaceGap * 2f && ax <= size + GameConfig.MergeFaceGap && size - ay >= GameConfig.MergeMinFaceOverlap;
-        bool vertical = ay >= size - GameConfig.MergeFaceGap * 2f && ay <= size + GameConfig.MergeFaceGap && size - ax >= GameConfig.MergeMinFaceOverlap;
-        return side || vertical;
+        // 중심 거리가 대각선 길이 + 틈보다 멀면 닿을 수 없다 (빠른 제외)
+        float reach = PieceTiers.BlockSize * 1.4143f + GameConfig.MergeTouchGap;
+        if ((b.Body.position - a.Body.position).sqrMagnitude > reach * reach) return false;
+        var d = a.Collider.Distance(b.Collider);
+        return d.isValid && d.distance <= GameConfig.MergeTouchGap;
     }
 
     /// <summary>같은 등급 2개가 합쳐져 만들어지는 등급.</summary>

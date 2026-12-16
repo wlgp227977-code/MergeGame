@@ -11,9 +11,7 @@ public static class GameConfig
     public const float FoundationCenterX = 0f;      // 머지 결과 위치 2순위 거리 기준
 
     // 머지 (docs/game-design.md 4장)
-    public const float MergeFaceGap = 0.08f;        // 면 사이 틈이 이 이하이면 맞닿음으로 본다
-    public const float MergeMinFaceOverlap = 0.3f;  // 맞닿은 면이 이만큼 이상 겹쳐야 면 인접 (모서리만 닿으면 제외)
-    public const float MergeMaxAngle = 15f;         // 두 블록 방향 차이가 이 이하일 때만 면 인접
+    public const float MergeTouchGap = 0.08f;       // 두 블록 사이 거리가 이 이하이면 맞닿음으로 보고 머지 (면·모서리 모두, #40)
     public const float MergeTieEpsilon = 0.05f;     // 결과 위치 비교에서 같은 높이·거리로 보는 오차
 
     // 하중 (docs/game-design.md 5장)
