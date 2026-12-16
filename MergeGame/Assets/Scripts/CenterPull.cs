@@ -2,19 +2,20 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 중앙 정렬 (#36, #38): 놓인 블록을 빠르게(5 m/s) 토대 중앙(x = FoundationCenterX) 쪽으로 가로로 미끄러뜨려, 같은 높이 블록끼리 틈 없이 맞닿게 한다.
+/// 옆 블록에 붙이기 (#36, #38): 새로 놓인 블록을 같은 층의 가장 가까운 블록 쪽으로 가로로 빠르게(5 m/s) 미끄러뜨려 틈 없이 맞닿게 한다.
 /// 맞닿은 같은 자재 블록은 기존 규칙(MergeResolver)대로 머지된다.
 ///
-/// 움직이는 블록: 받쳐진(토대까지 이어진) 블록 중 위에 얹힌 블록이 없고, 평평하게 놓여(3° 이내) 흔들리지 않으며, 위아래로 움직이지 않는 블록.
-/// 떨어지는 중인 블록·대기 블록·위에 다른 블록을 얹은 블록은 움직이지 않는다.
-/// 멈추는 곳: 중앙에 닿았을 때, 중앙 쪽 옆면에 다른 블록이 닿았을 때(밀지 않음),
-/// 다른 블록 위에 놓인 블록은 받침 블록 가장자리에서 CenterPullOverhang까지만 걸쳐 나간다(무게중심은 받침 위, 떨어지지 않음).
+/// - 층에 혼자 있는 블록은 놓인 자리에 그대로 둔다 (중앙으로 끌지 않음).
+/// - 이미 자리 잡은 블록은 움직이지 않는다. 새로 놓인 블록이 그 옆으로 와서 붙는다 (밀어내지 않음).
+/// - 같은 층: 중심 높이 차이가 반 칸(HalfSize) 미만인 받쳐진 블록.
 ///
-/// 떨림 방지(#38): 목표와 CenterPullStartDistance 이상 어긋날 때만 움직이기 시작하고, CenterPullStopDistance 안에 들어오면 멈춘다.
-/// 멈춘 블록은 작은 흔들림(받침 블록이 조금 밀리는 것 등)으로 다시 움직이지 않는다.
-/// 또 한 번 자리 잡은 블록은 떨어지거나(위아래로 빠르게 움직임) 받쳐 주던 블록이 없어지기 전까지 다시 미끄러지지 않는다.
-/// (접촉이 잠깐 끊겼다 붙는 정도로는 풀리지 않는다.)
-/// 위층 블록이 미끄러지면 마찰로 아래 기둥이 살짝 흔들리고, 그 흔들림으로 목표가 어긋나 다시 미끄러지는 되먹임을 끊는다.
+/// 움직이는 블록: 받쳐진(토대까지 이어진) 블록 중 아직 자리 잡지 않았고, 위에 얹힌 블록이 없고,
+/// 평평하게 놓여(3° 이내) 흔들리지 않으며, 위아래로 움직이지 않는 블록.
+/// 다른 블록 위에 놓인 블록은 받침 블록 중심에서 (반폭 - CenterPullEdgeMargin)까지만 걸쳐 나간다(무게중심은 받침 위, 떨어지지 않음).
+///
+/// 자리 잡기(#38): 옆 블록에 닿았거나, 혼자이거나, 더 갈 수 없으면 가로로 멈춘 뒤 자리 잡은 것으로 기록한다.
+/// 자리 잡은 블록은 떨어지거나(위아래로 빠르게 움직임) 받쳐 주던 블록이 없어지기 전까지 다시 미끄러지지 않는다.
+/// 위층 블록이 미끄러지면 마찰로 아래 기둥이 살짝 흔들리고, 그 흔들림으로 다시 미끄러지는 되먹임을 이것으로 끊는다.
 /// </summary>
 public class CenterPull
 {
@@ -34,6 +35,9 @@ public class CenterPull
     /// <summary>지금 미끄러지는 중인 블록인지 (테스트·디버그용).</summary>
     public bool IsSliding(Piece p) => sliding.Contains(p);
 
+    /// <summary>자리 잡은 블록인지 (테스트·디버그용).</summary>
+    public bool IsSettled(Piece p) => settledOn.ContainsKey(p);
+
     /// <summary>하중 계산 직후(받침·얹힘 정보가 정해진 뒤) 물리 단계마다 호출한다.</summary>
     public void Tick(float dt)
     {
@@ -44,7 +48,7 @@ public class CenterPull
 
         foreach (var p in spawner.Pieces)
         {
-            if (p == null) continue;
+            if (p == null || !p.IsReleased || p.IsMerging) continue;
             if (Mathf.Abs(p.Body.linearVelocity.y) > GameConfig.CenterPullMaxFallSpeed)
             {
                 // 떨어지거나 튕기는 중: 내려앉으면 다시 자리 잡는다
@@ -52,32 +56,39 @@ public class CenterPull
                 settledOn.Remove(p);
                 continue;
             }
-            if (!CanMove(p, out float target))
-            {
-                sliding.Remove(p);
-                continue;
-            }
 
             bool wasSliding = sliding.Contains(p);
-            if (!wasSliding && IsStillSettled(p)) continue; // 이미 자리 잡음
+            if (!wasSliding && IsStillSettled(p)) continue; // 이미 자리 잡음: 움직이지 않는다
 
-            float dx = target - p.Body.position.x;
-            float dist = Mathf.Abs(dx);
-            if (wasSliding ? dist < GameConfig.CenterPullStopDistance : dist < GameConfig.CenterPullStartDistance)
+            if (!CanMove(p, out float lo, out float hi))
             {
-                if (wasSliding) StopSliding(p); // 미끄러지던 속도를 남기지 않는다 (지나쳐 떨어지지 않게)
-                // 가로로 멈춰 있을 때만 자리 잡은 것으로 본다. 지나가는 중(머지 결과의 남은 속도 등)이면 다음 단계에 다시 본다.
-                if (Mathf.Abs(p.Body.linearVelocity.x) < GameConfig.CenterPullRestSpeed)
-                    settledOn[p] = new List<Piece>(weights.SupportersOf(p)).ToArray(); // 떨어지거나 받침이 없어지기 전까지 다시 움직이지 않는다
+                // 움직일 수 없는 블록(위에 블록이 얹힘 등)은 그 자리에 자리 잡는다
+                if (wasSliding) StopSliding(p);
+                if (p.IsSupported) TrySettle(p);
                 continue;
             }
 
-            float dir = Mathf.Sign(dx);
+            var neighbor = NearestInRow(p);
+            if (neighbor == null)
+            {
+                // 이 층에 혼자: 놓인 자리 그대로
+                if (wasSliding) StopSliding(p);
+                TrySettle(p);
+                continue;
+            }
+
+            float x = p.Body.position.x;
+            float dir = Mathf.Sign(neighbor.Body.position.x - x);
+            float target = Mathf.Clamp(neighbor.Body.position.x - dir * PieceTiers.BlockSize, lo, hi); // 옆 블록에 맞닿는 자리 (걸칠 수 있는 범위 안)
+            float dist = (target - x) * dir; // 옆 블록 쪽으로 가야 할 거리
+
             float step = GameConfig.CenterPullSpeed * dt;
             float gap = SideGap(p, dir, step + GameConfig.CenterPullProbe);
-            if (gap <= GameConfig.CenterPullTouchGap)
+            if (gap <= GameConfig.CenterPullTouchGap || dist < GameConfig.CenterPullStopDistance)
             {
-                if (wasSliding) StopSliding(p); // 옆 블록에 닿음: 밀지 않게 멈춘다
+                // 옆 블록에 닿았거나 더 갈 수 없음: 멈추고 자리 잡는다 (옆 블록을 밀지 않는다)
+                if (wasSliding) StopSliding(p);
+                TrySettle(p);
                 continue;
             }
 
@@ -90,7 +101,34 @@ public class CenterPull
         }
     }
 
-    /// <summary>미끄러지기를 멈추고 가로 속도를 없앤다.</summary>
+    /// <summary>같은 층(중심 높이 차이가 반 칸 미만)에서 가로로 가장 가까운 받쳐진 블록. 없으면 null.</summary>
+    Piece NearestInRow(Piece p)
+    {
+        Piece best = null;
+        float bestDx = float.MaxValue;
+        var pos = p.Body.position;
+        foreach (var q in spawner.Pieces)
+        {
+            if (q == null || q == p || !q.IsReleased || q.IsMerging || !q.IsSupported) continue;
+            if (Mathf.Abs(q.Body.position.y - pos.y) >= PieceTiers.HalfSize) continue;
+            float dx = Mathf.Abs(q.Body.position.x - pos.x);
+            if (dx < bestDx)
+            {
+                bestDx = dx;
+                best = q;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>가로로 멈춰 있으면 자리 잡은 것으로 기록한다. 아직 움직이는 중(머지 결과의 남은 속도 등)이면 다음 단계에 다시 본다.</summary>
+    void TrySettle(Piece p)
+    {
+        if (Mathf.Abs(p.Body.linearVelocity.x) >= GameConfig.CenterPullRestSpeed) return;
+        settledOn[p] = new List<Piece>(weights.SupportersOf(p)).ToArray();
+    }
+
+    /// <summary>미끄러지기를 멈추고 가로 속도를 없앤다 (지나쳐 떨어지거나 옆 블록을 밀지 않게).</summary>
     void StopSliding(Piece p)
     {
         sliding.Remove(p);
@@ -99,20 +137,21 @@ public class CenterPull
         p.Body.linearVelocity = v;
     }
 
-    /// <summary>움직여도 되는 블록이면 true와 목표 x를 낸다.</summary>
-    bool CanMove(Piece p, out float target)
+    /// <summary>움직여도 되는 블록이면 true와 갈 수 있는 x 범위를 낸다.</summary>
+    bool CanMove(Piece p, out float lo, out float hi)
     {
-        target = GameConfig.FoundationCenterX;
-        if (!p.IsReleased || p.IsMerging || !p.IsSupported) return false;
-        if (p.Load > GameConfig.LoadEpsilon) return false;                                   // 위에 얹힌 블록이 있음
-        if (Mathf.Abs(p.Body.linearVelocity.y) > GameConfig.CenterPullMaxFallSpeed) return false; // 떨어지거나 튕기는 중
-        if (!IsUpright(p)) return false;                                                     // 기울어졌거나 흔들리는 블록
+        lo = float.NegativeInfinity;
+        hi = float.PositiveInfinity;
+        if (!p.IsSupported) return false;
+        if (p.Load > GameConfig.LoadEpsilon) return false; // 위에 얹힌 블록이 있음
+        if (!IsUpright(p)) return false;                   // 기울어졌거나 흔들리는 블록
         if (weights.IsOnFoundation(p)) return true;
 
-        // 다른 블록 위: 받침 블록 가장자리에서 CenterPullOverhang까지만 걸쳐 나간다.
+        // 다른 블록 위: 받침 블록 중심에서 (반폭 - CenterPullEdgeMargin)까지만 걸쳐 나간다.
         var supporters = weights.SupportersOf(p);
         if (supporters.Count == 0) return false;
-        float lo = float.MaxValue, hi = float.MinValue;
+        lo = float.MaxValue;
+        hi = float.MinValue;
         foreach (var s in supporters)
         {
             if (s == null) return false;
@@ -121,7 +160,8 @@ public class CenterPull
             hi = Mathf.Max(hi, s.Body.position.x);
         }
         float reach = PieceTiers.HalfSize - GameConfig.CenterPullEdgeMargin;
-        target = Mathf.Clamp(target, lo - reach, hi + reach);
+        lo -= reach;
+        hi += reach;
         return true;
     }
 
