@@ -134,11 +134,8 @@ public static class MenuUi
         ((RectTransform)button.transform).sizeDelta = size;
 
         var image = (Image)button.targetGraphic;
-        image.sprite = sprite;
-        image.type = Image.Type.Sliced;
-        // 테두리(나무 틀·못)가 버튼 높이에 맞춰 원래 비율대로 보이게: border × refPPU / (spritePPU × 배율)
-        float refPpu = image.canvas != null ? image.canvas.referencePixelsPerUnit : 100f;
-        image.pixelsPerUnitMultiplier = refPpu * sprite.rect.height / (sprite.pixelsPerUnit * size.y);
+        // 테두리(나무 틀·못)가 버튼 높이에 맞춰 원래 비율대로 보이게
+        SetSliced(image, sprite, size.y);
 
         var colors = button.colors;
         // 꼭짓점 색은 1을 넘을 수 없으므로 평소를 살짝 낮춰 두고, 올리면 원래 색으로 밝아지게 한다.
@@ -151,6 +148,33 @@ public static class MenuUi
         t.fontSize = fontSize;
         t.color = WoodTextColor;
         return button;
+    }
+
+    /// <summary>
+    /// 9-slice로 그린다. 테두리는 이미지 높이가 refHeight일 때의 원래 비율 그대로 보인다.
+    /// 테두리 화면 크기 = border × refPPU / (spritePPU × 배율)
+    /// </summary>
+    public static void SetSliced(Image image, Sprite sprite, float refHeight)
+    {
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        float refPpu = image.canvas != null ? image.canvas.referencePixelsPerUnit : 100f;
+        image.pixelsPerUnitMultiplier = refPpu * sprite.rect.height / (sprite.pixelsPerUnit * refHeight);
+    }
+
+    /// <summary>가운데 놓는 9-slice 판 (메뉴 뒤 나무 판 등). 클릭은 받지 않는다.</summary>
+    public static Image CreateSlicedPanel(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 size, float refHeight)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        var image = go.GetComponent<Image>();
+        image.raycastTarget = false;
+        SetSliced(image, sprite, refHeight);
+        return image;
     }
 
     /// <summary>화면을 비율 그대로 덮는 그림 (남는 쪽은 잘림).</summary>

@@ -431,6 +431,7 @@ MonoBehaviour:
   blockSprite: {fileID: 21300000, guid: f5da0af2a2783124cb1bd3ba9e90daf3, type: 3}
   uiBoardSprite: {fileID: -5052139849862888004, guid: 4da86775eb8bf58469f9b12ad41c5597, type: 3}
   parchmentSprite: {fileID: 2279351214028215037, guid: fff7646561a420548bb04f231082c8bb, type: 3}
+  menuButtonSprite: {fileID: 8021484674774115536, guid: 593662b181aef794ca2fadee4aca62db, type: 3}
 --- !u!4 &1739178419
 Transform:
   m_ObjectHideFlags: 0

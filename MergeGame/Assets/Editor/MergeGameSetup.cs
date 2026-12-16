@@ -105,6 +105,41 @@ public static class MergeGameSetup
         Debug.Log("MergeGame title scene setup complete: " + TitleScenePath);
     }
 
+    /// <summary>
+    /// 메뉴 그림(시작화면 세 장)만 다시 임포트하고 시작화면·게임 씬의 ESC 메뉴에 연결한다.
+    /// 전체 셋업처럼 프리팹·자재 데이터를 새로 만들지 않는다.
+    /// </summary>
+    [MenuItem("MergeGame/Setup Menu Art")]
+    public static void SetupMenuArt()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("MergeGame setup: Play 모드에서는 실행할 수 없습니다.");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        ImportTitleArt();
+        AssetDatabase.SaveAssets();
+        CreateTitleScene();
+
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var game = Object.FindFirstObjectByType<GameManager>();
+            if (game != null)
+            {
+                var so = new SerializedObject(game);
+                so.FindProperty("menuButtonSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleButtonArtPath);
+                so.FindProperty("uiBoardSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(UIBoardArtPath);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("MergeGame menu art setup complete");
+    }
+
     /// <summary>시작화면 그림 세 장을 임포트한다. 배경은 화면 꽉 차게, 버튼은 Sliced로 늘려 쓴다.</summary>
     static void ImportTitleArt()
     {
@@ -464,6 +499,7 @@ public static class MergeGameSetup
         so.FindProperty("materialTable").objectReferenceValue = materialTable;
         so.FindProperty("uiBoardSprite").objectReferenceValue = uiBoard;
         so.FindProperty("parchmentSprite").objectReferenceValue = parchment;
+        so.FindProperty("menuButtonSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleButtonArtPath);
         so.ApplyModifiedPropertiesWithoutUndo();
 
         foreach (var root in scene.GetRootGameObjects())
