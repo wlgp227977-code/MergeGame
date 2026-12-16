@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>단계와 무관한 게임 상수: 토대 크기, 투하·게임오버 타이밍, 경계선 경고, 화면 색.</summary>
+/// <summary>단계와 무관한 게임 상수: 토대 크기, 머지·하중·균열 판정, 투하, 게임 오버, 카메라·화면 색.</summary>
 public static class GameConfig
 {
     // 토대 (docs/game-design.md 1장: 넓은 건축 토대, 벽 없음)
@@ -41,7 +41,21 @@ public static class GameConfig
     // 게임 오버: 토대 아래로 떨어진 블록 무게 합이 이 값 이상이면 끝 (docs/game-design.md 2장)
     public const float FallenWeightLimit = 50f;
 
-    // 화면 색 (에디터 셋업에서 카메라·토대에 적용)
-    public static readonly Color BackgroundColor = new Color32(0xC8, 0xF0, 0x8F, 0xFF); // 화사한 연두
+    // 카메라 (#32): 탑 꼭대기가 화면 세로 중앙에 오도록 따라간다
+    public const float CameraFollowTime = 0.3f;    // 따라가는 부드러움 (SmoothDamp 시간)
+
+    // 최고 높이 표시선 (#32)
+    public const float BestLineHalfWidth = 4.5f;   // 토대(반폭 3m)보다 넓게
+    public const float BestLineDash = 0.3f;
+    public const float BestLineGap = 0.2f;
+    public const float BestLineThickness = 0.06f;
+    public static readonly Color BestLineColor = new Color(1f, 1f, 1f, 0.85f); // 하늘색·남색 모두에서 보이는 흰색
+
+    // 하늘 배경 (#32): 토대 높이 하늘색 → SkyNavyHeight(m)에서 남색, 그 위는 남색
+    public const float SkyNavyHeight = 30f;
+    public static readonly Color SkyBottomColor = new Color32(0x8E, 0xD3, 0xF5, 0xFF); // 하늘색
+    public static readonly Color SkyTopColor = new Color32(0x16, 0x21, 0x46, 0xFF);    // 남색 (카메라 배경색)
+
+    // 화면 색 (에디터 셋업에서 토대에 적용)
     public static readonly Color FoundationColor = new Color32(0x8A, 0x7F, 0x74, 0xFF); // 콘크리트 토대
 }

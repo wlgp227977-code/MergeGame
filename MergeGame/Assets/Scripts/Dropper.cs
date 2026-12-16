@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 드롭: 마우스 x를 따라 대기 조각을 움직이고, 클릭하면 떨어뜨린다. 다음 조각 미리보기를 관리한다.
+/// 투하 높이와 미리보기는 카메라가 올라간 만큼(CameraFollow.Lift) 함께 올라간다 (#32).
 /// [변형 자리] 건축자재 투하(docs/game-design.md 2장, 투하 방식은 미정)는 이 클래스에서 바꾼다.
 /// </summary>
 public class Dropper : MonoBehaviour
@@ -40,7 +41,7 @@ public class Dropper : MonoBehaviour
     {
         int tier = NextTier;
         NextTier = RollTier();
-        Current = spawner.Spawn(tier, new Vector2(ClampX(x, tier), GameConfig.DropY), released: false);
+        Current = spawner.Spawn(tier, new Vector2(ClampX(x, tier), DropY), released: false);
         UpdatePreview();
     }
 
@@ -50,10 +51,18 @@ public class Dropper : MonoBehaviour
         nextPreview.transform.localScale = Vector3.one * PieceTiers.BlockSize;
     }
 
+    static float DropY => GameConfig.DropY + CameraFollow.Lift;
+
     static float ClampX(float worldX, int tier)
     {
         float limit = GameConfig.FoundationHalfWidth - PieceTiers.HalfSize - 0.01f;
         return Mathf.Clamp(worldX, -limit, limit);
+    }
+
+    void LateUpdate()
+    {
+        // 카메라가 움직인 뒤에 미리보기를 화면의 같은 자리에 둔다.
+        nextPreview.transform.position = GameConfig.NextPreviewPos + Vector2.up * CameraFollow.Lift;
     }
 
     void Update()
@@ -74,7 +83,7 @@ public class Dropper : MonoBehaviour
         }
 
         if (Current == null) return;
-        Current.transform.position = new Vector2(ClampX(x, Current.Tier), GameConfig.DropY);
+        Current.transform.position = new Vector2(ClampX(x, Current.Tier), DropY);
 
         if (input.Drop.WasPressedThisFrame())
             DropAt(Current.transform.position.x);
@@ -84,7 +93,7 @@ public class Dropper : MonoBehaviour
     public void DropAt(float worldX)
     {
         if (!game.IsPlaying || Current == null || cooldown > 0f) return;
-        Current.transform.position = new Vector2(ClampX(worldX, Current.Tier), GameConfig.DropY);
+        Current.transform.position = new Vector2(ClampX(worldX, Current.Tier), DropY);
         Current.Release();
         Current = null;
         cooldown = GameConfig.DropCooldown;

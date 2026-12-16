@@ -309,7 +309,7 @@ public static class MergeGameSetup
         if (cam != null)
         {
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = GameConfig.BackgroundColor;
+            cam.backgroundColor = GameConfig.SkyTopColor; // 실행 중에는 SkyBackground가 하늘 그라데이션을 깐다
         }
 
         var game = Object.FindFirstObjectByType<GameManager>();
