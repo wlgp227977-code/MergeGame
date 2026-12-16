@@ -15,6 +15,7 @@ public class WeightSystem
     readonly List<Piece> order = new List<Piece>();
     readonly Dictionary<Piece, List<Piece>> supporters = new Dictionary<Piece, List<Piece>>();
     readonly Dictionary<Piece, int> supportCount = new Dictionary<Piece, int>();
+    readonly HashSet<Piece> onFoundation = new HashSet<Piece>();
     readonly ContactPoint2D[] contacts = new ContactPoint2D[32];
 
     public WeightSystem(PieceSpawner pieceSpawner)
@@ -31,18 +32,30 @@ public class WeightSystem
 
         supporters.Clear();
         supportCount.Clear();
+        onFoundation.Clear();
         foreach (var p in order)
         {
             var list = new List<Piece>();
             bool onGround = FindSupporters(p, list);
             supporters[p] = list;
             supportCount[p] = list.Count + (onGround ? 1 : 0);
-            p.IsSupported = supportCount[p] > 0;
+            if (onGround) onFoundation.Add(p);
             p.Load = 0f;
         }
 
         // 위에 있는 블록부터: 지지 블록은 항상 더 아래에 있으므로 받은 하중이 먼저 확정된다.
         order.Sort((a, b) => b.Body.position.y.CompareTo(a.Body.position.y));
+
+        // 받침 여부는 아래에서 위로: 토대에 닿았거나, 받쳐진 블록 위에 있을 때만 받쳐진 것이다.
+        // 공중의(떨어지는) 블록 위에 얹힌 블록은 받쳐지지 않은 것으로 본다 (#30).
+        for (int i = order.Count - 1; i >= 0; i--)
+        {
+            var p = order[i];
+            bool supported = onFoundation.Contains(p);
+            foreach (var s in supporters[p]) supported |= s.IsSupported;
+            p.IsSupported = supported;
+        }
+
         foreach (var p in order)
         {
             int count = supportCount[p];

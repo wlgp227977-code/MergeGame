@@ -20,6 +20,9 @@ public static class GameConfig
     public const float SupportContactDepth = 0.25f; // 접촉점이 블록 중심보다 이만큼 아래여야 지지로 본다 (옆면 접촉 제외)
     public const float LoadEpsilon = 0.001f;        // 지지 한계와 같은 하중은 초과가 아니다
 
+    // 높이
+    public const float HeightFallSpeed = 1f;        // 아래로 이보다 빠르게 움직이는 블록은 높이에서 뺀다 (무너지는 중, #30)
+
     // 균열·파괴 (docs/game-design.md 6장)
     public const float CrackStageInterval = 1f; // 0초 첫 균열, 1초 확대, 2초 심각
     public const float CrackBreakTime = 3f;     // 하중 초과 3초 뒤 파괴
