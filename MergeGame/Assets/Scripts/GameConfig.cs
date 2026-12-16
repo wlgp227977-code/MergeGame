@@ -7,7 +7,7 @@ public static class GameConfig
     public const float FoundationHalfWidth = 3f;   // 토대 폭 6m = 블록 6개
     public const float FoundationTopY = -4.5f;     // 블록이 놓이는 토대 윗면
     public const float FoundationThickness = 0.5f;
-    public const float PlatformSurface = 0.35f;     // 토대 이미지에서 윗면(블록이 놓이는 선)의 위치: 이미지 위에서부터 높이 비율 (풀이 그 위로 자람)
+    public const float PlatformSurface = 0.17f;     // 토대 이미지에서 윗면(블록이 놓이는 선)의 위치: 잘라 낸 영역(알파 200 이상) 위에서부터 높이 비율. 풀 깔개 윗면 (잎은 그 위로 자람, #66)
     public const float OutOfBoundsY = -7f;         // 토대 밖으로 떨어진 블록을 지우는 높이 (화면 아래)
     public const float FoundationCenterX = 0f;      // 머지 결과 위치 2순위 거리 기준
 

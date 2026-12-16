@@ -21,6 +21,10 @@ public static class MergeGameSetup
     const string SquarePath = ArtDir + "/Square.png";
     const string BlockPath = ArtDir + "/Block.png";
     const string PlatformArtPath = ArtDir + "/Platform.png"; // 토대 이미지 (#42)
+    const string UIBoardArtPath = ArtDir + "/UIBoard.png"; // 점수판 뒤 나무 판 (#66)
+    const float UIBoardBorder = 40f; // 나무 판 모서리(모따기+외곽선) 픽셀: 늘려도 이 테두리는 그대로
+    const string ParchmentArtPath = ArtDir + "/Parchment.png"; // BEST 표시선 라벨 뒤 양피지 (#66)
+    static readonly Vector4 ParchmentBorder = new Vector4(80f, 60f, 80f, 60f); // 왼·아래·오른·위 픽셀: 말린 양 끝과 가장자리 얼룩은 늘리지 않는다
     const string MaterialTablePath = DataDir + "/MaterialTable.asset";
     const string MaterialPath = ArtDir + "/Piece.physicsMaterial2D";
     const string PiecePrefabPath = PrefabDir + "/Piece.prefab";
@@ -59,6 +63,8 @@ public static class MergeGameSetup
         CreatePiecePrefab(block, cracks, material);
         var platform = ImportArt(PlatformArtPath, 1024, new Vector2(0.5f, 1f - GameConfig.PlatformSurface));
         CreateFoundationPrefab(square, platform, material);
+        ImportArt(UIBoardArtPath, 1024, new Vector2(0.5f, 0.5f), Vector4.one * UIBoardBorder);
+        ImportArt(ParchmentArtPath, 1024, new Vector2(0.5f, 0.5f), ParchmentBorder);
         AssetDatabase.SaveAssets();
 
         CreateScene();
@@ -172,7 +178,7 @@ public static class MergeGameSetup
     /// 투명한 여백을 빼고 불투명한 부분(알파 200 이상)만 스프라이트로 잘라 쓰고, 큰 원본은 maxSize로 줄여 압축한다.
     /// pivot은 잘라 낸 영역 기준 비율 (0..1). 파일이 없으면 null.
     /// </summary>
-    static Sprite ImportArt(string path, int maxSize, Vector2 pivot)
+    static Sprite ImportArt(string path, int maxSize, Vector2 pivot, Vector4? border = null)
     {
         if (!File.Exists(path))
         {
@@ -208,7 +214,7 @@ public static class MergeGameSetup
             rect = rect,
             alignment = SpriteAlignment.Custom,
             pivot = pivot,
-            border = Vector4.one, // Sliced로 늘려 그린다 (가장자리 1px만 고정)
+            border = border ?? Vector4.one, // Sliced로 늘려 그린다 (기본은 가장자리 1px만 고정)
             spriteID = old.Length > 0 ? old[0].spriteID : GUID.Generate(), // 다시 실행해도 같은 스프라이트 ID
         };
         provider.SetSpriteRects(new[] { spriteRect });
@@ -408,6 +414,8 @@ public static class MergeGameSetup
         var foundationPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FoundationPrefabPath);
         var block = AssetDatabase.LoadAssetAtPath<Sprite>(BlockPath);
         var materialTable = AssetDatabase.LoadAssetAtPath<MaterialTable>(MaterialTablePath);
+        var uiBoard = AssetDatabase.LoadAssetAtPath<Sprite>(UIBoardArtPath);
+        var parchment = AssetDatabase.LoadAssetAtPath<Sprite>(ParchmentArtPath);
 
         var cam = Object.FindFirstObjectByType<Camera>();
         if (cam != null)
@@ -422,6 +430,8 @@ public static class MergeGameSetup
         so.FindProperty("piecePrefab").objectReferenceValue = piecePrefab;
         so.FindProperty("blockSprite").objectReferenceValue = block;
         so.FindProperty("materialTable").objectReferenceValue = materialTable;
+        so.FindProperty("uiBoardSprite").objectReferenceValue = uiBoard;
+        so.FindProperty("parchmentSprite").objectReferenceValue = parchment;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         foreach (var root in scene.GetRootGameObjects())
