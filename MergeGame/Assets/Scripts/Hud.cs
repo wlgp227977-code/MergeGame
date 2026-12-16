@@ -10,7 +10,12 @@ public class Hud : MonoBehaviour
     Text gameOverText;
     Camera cam;
 
-    static readonly Color TextColor = new Color32(0x2F, 0x3E, 0x46, 0xFF);
+    // 하늘색·남색 배경 모두에서 읽히도록 흰 글자 + 짙은 외곽선 (#32)
+    static readonly Color TextColor = Color.white;
+    static readonly Color OutlineColor = new Color(0.05f, 0.08f, 0.18f, 0.85f);
+    static readonly Color WarnColor = new Color32(0xFF, 0x6B, 0x6B, 0xFF);
+
+    Font font;
 
     public void Init()
     {
@@ -23,7 +28,7 @@ public class Hud : MonoBehaviour
         scaler.referenceResolution = new Vector2(1280, 720);
         scaler.matchWidthOrHeight = 1f;
 
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         heightText = CreateText("Height", font, 34, TextAnchor.UpperLeft);
         heightText.lineSpacing = 1.1f;
@@ -55,6 +60,18 @@ public class Hud : MonoBehaviour
         SetFallen(0f, GameConfig.FallenWeightLimit);
     }
 
+    /// <summary>월드 위치를 따라다니는 글자 (위치는 호출한 쪽이 화면 좌표로 맞춘다). 기준점은 정렬 방향 쪽 끝.</summary>
+    public Text CreateWorldLabel(string name, int size, TextAnchor anchor)
+    {
+        var t = CreateText(name, font, size, anchor);
+        var rt = t.rectTransform;
+        rt.anchorMin = rt.anchorMax = Vector2.zero;
+        rt.pivot = anchor == TextAnchor.MiddleRight ? new Vector2(1f, 0.5f) : anchor == TextAnchor.MiddleLeft ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(300f, 40f);
+        t.transform.SetAsFirstSibling(); // 게임 오버 문구보다 뒤에 그린다
+        return t;
+    }
+
     Text CreateText(string name, Font font, int size, TextAnchor anchor)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -63,11 +80,10 @@ public class Hud : MonoBehaviour
         t.font = font;
         t.fontSize = size;
         t.alignment = anchor;
-        // 밝은 연두 배경·파스텔 조각 위에서도 읽히도록 짙은 글자 + 흰 외곽선
         t.color = TextColor;
         t.horizontalOverflow = HorizontalWrapMode.Overflow;
         t.verticalOverflow = VerticalWrapMode.Overflow;
-        go.AddComponent<Outline>().effectColor = new Color(1f, 1f, 1f, 0.8f);
+        go.AddComponent<Outline>().effectColor = OutlineColor;
         return t;
     }
 
@@ -79,7 +95,7 @@ public class Hud : MonoBehaviour
     public void SetFallen(float fallen, float limit)
     {
         fallenText.text = $"FALLEN  {fallen:0.#} / {limit:0.#}";
-        fallenText.color = fallen >= limit * 0.7f ? (Color)new Color32(0xC0, 0x30, 0x30, 0xFF) : TextColor;
+        fallenText.color = fallen >= limit * 0.7f ? WarnColor : TextColor;
     }
 
     public void ShowGameOver(bool show) => gameOverText.gameObject.SetActive(show);
@@ -88,7 +104,7 @@ public class Hud : MonoBehaviour
     {
         if (cam == null || nextLabel == null) return;
         // NEXT 라벨을 월드 공간의 미리보기 원 위에 맞춘다
-        Vector3 world = (Vector3)GameConfig.NextPreviewPos + Vector3.up * 0.9f;
+        Vector3 world = (Vector3)GameConfig.NextPreviewPos + Vector3.up * (0.9f + CameraFollow.Lift);
         nextLabel.rectTransform.position = cam.WorldToScreenPoint(world);
     }
 }

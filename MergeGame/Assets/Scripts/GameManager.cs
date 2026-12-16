@@ -61,6 +61,12 @@ public class GameManager : MonoBehaviour
         Structure = new StructureSystem(this, spawner, Weights, Height, Cracks, Merger);
         new GameObject("LoadDebugView").AddComponent<LoadDebugView>().Init(spawner, input);
 
+        // 화면 (#32): 탑을 따라가는 카메라, 하늘 배경, 최고 높이 표시선
+        var cam = Camera.main;
+        if (cam != null) cam.gameObject.AddComponent<CameraFollow>().Init(this);
+        new GameObject("Sky").AddComponent<SkyBackground>().Init(cam);
+        new GameObject("BestHeightLine").AddComponent<BestHeightLine>().Init(this, hud);
+
         // 갱신 순서는 StructureSystem이 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
         Dropper.Init(this, spawner, input, blockSprite);
