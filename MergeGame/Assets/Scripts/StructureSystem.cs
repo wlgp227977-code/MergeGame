@@ -6,6 +6,7 @@
 ///   Step()          ↳ 토대 밖으로 떨어진 블록 제거
 ///                   6. 하중 재계산 (WeightSystem: 지금 접촉 기준)
 ///                   ↳ 높이 기록 (HeightSystem: 받쳐진 블록만, 머지·파괴 전 위치)
+///                   ↳ 중앙 정렬 (CenterPull: 놓인 블록을 토대 중앙 쪽으로 미끄러뜨림, #36)
 ///                   7. 초과 블록 균열 · 8. 파괴 (CrackSystem) → 추가 낙하는 다음 물리 단계
 ///                   9. 연쇄 머지 검사 = 1. 머지 발생 · 2. 기존 블록 제거 · 3. 결과물 생성 (MergeResolver)
 ///   [Unity 2D 물리]  → 제거·파괴로 빈 자리에 위쪽 블록이 떨어지고, 다음 Step에서 다시 6부터.
@@ -19,6 +20,7 @@ public class StructureSystem
     readonly GameManager game;
     readonly PieceSpawner spawner;
     readonly WeightSystem weights;
+    readonly CenterPull centerPull;
     readonly HeightSystem height;
     readonly CrackSystem cracks;
     readonly MergeResolver merger;
@@ -28,6 +30,7 @@ public class StructureSystem
         game = owner;
         spawner = pieceSpawner;
         weights = weightSystem;
+        centerPull = new CenterPull(pieceSpawner, weightSystem);
         height = heightSystem;
         cracks = crackSystem;
         merger = mergeResolver;
@@ -39,6 +42,7 @@ public class StructureSystem
         if (game.IsPlaying) spawner.DespawnOutOfBounds();
         weights.Tick();
         height.Tick();
+        if (game.IsPlaying) centerPull.Tick(dt);
         cracks.Tick(dt);
         merger.Tick();
     }
