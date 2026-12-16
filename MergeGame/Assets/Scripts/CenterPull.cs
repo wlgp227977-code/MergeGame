@@ -18,6 +18,7 @@ using UnityEngine;
 ///
 /// 자리 잡기(#38): 옆 블록에 닿았거나, 혼자이거나, 더 갈 수 없으면 가로로 멈춘 뒤 자리 잡은 것으로 기록한다.
 /// 기울어졌거나 흔들리거나 받침이 움직이는 중이라 지금 움직일 수 없는 블록은 자리 잡지 않고 기다린다(#52: 내려앉는 순간의 흔들림에 자리 잡으면 틈이 남음).
+/// 걸칠 수 있는 범위 끝에 막혀 옆 블록에 못 닿은 블록도 자리 잡지 않고 기다린다(#54: 받침이 덜 잡힌 순간의 좁은 범위로 자리 잡으면 틈이 남음).
 /// 자리 잡은 블록은 떨어지거나(위아래로 빠르게 움직임) 받쳐 주던 블록이 없어지기 전까지 다시 미끄러지지 않는다.
 /// 위층 블록이 미끄러지면 마찰로 아래 기둥이 살짝 흔들리고, 그 흔들림으로 다시 미끄러지는 되먹임을 이것으로 끊는다.
 /// </summary>
@@ -89,12 +90,16 @@ public class CenterPull
 
             float x = p.Body.position.x;
             float dir = Mathf.Sign(neighbor.Body.position.x - x);
-            float target = Mathf.Clamp(neighbor.Body.position.x - dir * PieceTiers.BlockSize, lo, hi); // 옆 블록에 맞닿는 자리 (걸칠 수 있는 범위 안)
+            float touch = neighbor.Body.position.x - dir * PieceTiers.BlockSize; // 옆 블록에 맞닿는 자리
+            float target = Mathf.Clamp(touch, lo, hi);                         // 걸칠 수 있는 범위 안
             float dist = (target - x) * dir; // 옆 블록 쪽으로 가야 할 거리
             if (dist < GameConfig.CenterPullStopDistance)
             {
-                // 더 갈 수 없음: 멈추고 자리 잡는다
                 if (wasSliding) StopSliding(p);
+                // 걸칠 수 있는 범위 끝에서 멈춤: 자리 잡지 않고 기다린다.
+                // 받침은 지금 닿은 블록으로 정해져, 내려앉거나 다음 받침 위로 넘어가는 순간엔 범위가 실제보다 좁다(#54).
+                if ((touch - target) * dir > GameConfig.CenterPullStopDistance) continue;
+                // 옆 블록에 맞닿는 자리에 왔음: 자리 잡는다
                 TrySettle(p);
                 continue;
             }
