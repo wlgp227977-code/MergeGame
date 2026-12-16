@@ -4,20 +4,30 @@ using UnityEngine;
 /// 카메라 따라가기 (#32): 현재 탑 꼭대기(CURRENT HEIGHT)가 화면 세로 중앙에 오도록 카메라를 부드럽게 옮긴다.
 /// 탑이 낮을 때는 시작 위치(토대가 화면 아래에 보이는 위치)보다 내려가지 않는다. 탑이 무너져 낮아지면 따라 내려온다.
 /// 투하 위치·NEXT 미리보기처럼 화면에 붙어 있어야 하는 것은 Lift(시작 위치에서 올라간 거리)만큼 함께 올린다.
+///
+/// 자유 이동 (#67): 방향키 위/아래를 누르는 동안 카메라가 움직이고 떼면 멈춘다. 그동안 자동 따라가기는 멈춘다.
+/// 스페이스바를 누르면 따라가기 위치로 부드럽게 돌아가고 따라가기를 다시 한다.
+/// Lift는 자유 이동과 상관없이 따라가기 위치 기준이다. 화면을 내려 봐도 투하 높이가 탑 안으로 내려가지 않는다.
 /// </summary>
 public class CameraFollow : MonoBehaviour
 {
-    /// <summary>카메라가 시작 위치에서 올라간 거리 (m).</summary>
+    /// <summary>따라가기 위치가 시작 위치에서 올라간 거리 (m). 자유 이동은 반영하지 않는다.</summary>
     public static float Lift { get; private set; }
 
     GameManager game;
+    GameInput input;
     float baseY;
-    float velocity;
+    float followY;
+    float followVelocity;
+    float cameraVelocity;
+    bool freeMove;
 
-    public void Init(GameManager owner)
+    public void Init(GameManager owner, GameInput gameInput)
     {
         game = owner;
+        input = gameInput;
         baseY = transform.position.y;
+        followY = baseY;
         Lift = 0f;
     }
 
@@ -28,9 +38,26 @@ public class CameraFollow : MonoBehaviour
     {
         if (game == null || game.Height == null) return;
 
+        followY = Mathf.SmoothDamp(followY, TargetY, ref followVelocity, GameConfig.CameraFollowTime);
+        Lift = followY - baseY;
+
         var p = transform.position;
-        p.y = Mathf.SmoothDamp(p.y, TargetY, ref velocity, GameConfig.CameraFollowTime);
+        float move = input != null ? input.CameraMove.ReadValue<float>() : 0f;
+
+        if (input != null && input.CameraReset.WasPressedThisFrame())
+        {
+            freeMove = false;
+        }
+        else if (move != 0f)
+        {
+            freeMove = true;
+            cameraVelocity = 0f;
+            p.y = Mathf.Max(baseY, p.y + move * GameConfig.CameraFreeMoveSpeed * Time.deltaTime);
+        }
+
+        if (!freeMove)
+            p.y = Mathf.SmoothDamp(p.y, followY, ref cameraVelocity, GameConfig.CameraFollowTime);
+
         transform.position = p;
-        Lift = p.y - baseY;
     }
 }
