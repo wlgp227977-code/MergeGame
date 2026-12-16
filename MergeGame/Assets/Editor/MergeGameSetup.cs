@@ -25,6 +25,10 @@ public static class MergeGameSetup
     const float UIBoardBorder = 40f; // 나무 판 모서리(모따기+외곽선) 픽셀: 늘려도 이 테두리는 그대로
     const string ParchmentArtPath = ArtDir + "/Parchment.png"; // BEST 표시선 라벨 뒤 양피지 (#66)
     static readonly Vector4 ParchmentBorder = new Vector4(80f, 60f, 80f, 60f); // 왼·아래·오른·위 픽셀: 말린 양 끝과 가장자리 얼룩은 늘리지 않는다
+    const string TitleBackgroundArtPath = ArtDir + "/TitleBackground.png"; // 시작화면 배경 하늘·구름·언덕
+    const string TitleLogoArtPath = ArtDir + "/TitleLogo.png";             // 시작화면 제목 간판
+    const string TitleButtonArtPath = ArtDir + "/TitleButton.png";         // 시작화면 나무 버튼 (글자 없음)
+    const float TitleButtonBorder = 26f; // 버튼 나무 틀과 못이 들어 있는 테두리 픽셀: 늘려도 그대로
     const string MaterialTablePath = DataDir + "/MaterialTable.asset";
     const string MaterialPath = ArtDir + "/Piece.physicsMaterial2D";
     const string PiecePrefabPath = PrefabDir + "/Piece.prefab";
@@ -66,6 +70,7 @@ public static class MergeGameSetup
         CreateFoundationPrefab(square, platform, material);
         ImportArt(UIBoardArtPath, 1024, new Vector2(0.5f, 0.5f), Vector4.one * UIBoardBorder);
         ImportArt(ParchmentArtPath, 1024, new Vector2(0.5f, 0.5f), ParchmentBorder);
+        ImportTitleArt();
         AssetDatabase.SaveAssets();
 
         CreateScene();
@@ -93,9 +98,19 @@ public static class MergeGameSetup
             return;
         }
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        ImportTitleArt();
+        AssetDatabase.SaveAssets();
         CreateTitleScene();
         AssetDatabase.SaveAssets();
         Debug.Log("MergeGame title scene setup complete: " + TitleScenePath);
+    }
+
+    /// <summary>시작화면 그림 세 장을 임포트한다. 배경은 화면 꽉 차게, 버튼은 Sliced로 늘려 쓴다.</summary>
+    static void ImportTitleArt()
+    {
+        ImportArt(TitleBackgroundArtPath, 2048, new Vector2(0.5f, 0.5f));
+        ImportArt(TitleLogoArtPath, 2048, new Vector2(0.5f, 0.5f));
+        ImportArt(TitleButtonArtPath, 1024, new Vector2(0.5f, 0.5f), Vector4.one * TitleButtonBorder);
     }
 
     // ---------- 에셋 ----------
@@ -482,8 +497,15 @@ public static class MergeGameSetup
         cam.orthographic = true;
         cam.clearFlags = CameraClearFlags.SolidColor;
 
-        if (Object.FindFirstObjectByType<TitleScreen>() == null)
-            new GameObject("TitleScreen").AddComponent<TitleScreen>();
+        var title = Object.FindFirstObjectByType<TitleScreen>();
+        if (title == null) title = new GameObject("TitleScreen").AddComponent<TitleScreen>();
+
+        // OpenScene(Single)이 사용하지 않는 에셋을 언로드하므로, 참조할 에셋은 씬을 연 뒤에 읽는다.
+        var so = new SerializedObject(title);
+        so.FindProperty("backgroundSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleBackgroundArtPath);
+        so.FindProperty("logoSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleLogoArtPath);
+        so.FindProperty("buttonSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleButtonArtPath);
+        so.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, TitleScenePath);
