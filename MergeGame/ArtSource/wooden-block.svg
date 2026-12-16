@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- 나무 블록 (docs/art-style-guide.md 팔레트 A). 배경 투명. -->
+  <!-- 몸체: 1 나무 #B9773E -->
+  <rect x="16" y="16" width="224" height="224" rx="6" fill="#B9773E"/>
+
+  <!-- 안쪽 판자 면: 프레임보다 한 단 어둡게 (#6E4524 반투명 겹침) -->
+  <rect x="48" y="48" width="160" height="160" fill="#6E4524" fill-opacity="0.16"/>
+
+  <!-- 판자 사이 홈 -->
+  <g stroke="#6E4524" stroke-opacity="0.45" stroke-width="3" stroke-linecap="square">
+    <line x1="88" y1="48" x2="88" y2="208"/>
+    <line x1="128" y1="48" x2="128" y2="208"/>
+    <line x1="168" y1="48" x2="168" y2="208"/>
+  </g>
+
+  <!-- 나뭇결 -->
+  <g fill="none" stroke="#6E4524" stroke-opacity="0.22" stroke-width="2" stroke-linecap="round">
+    <!-- 세로 판자 -->
+    <path d="M60 56 C64 90 56 120 62 150 S58 190 62 202"/>
+    <path d="M74 60 C70 100 78 130 72 170"/>
+    <path d="M100 54 C104 84 98 110 104 140 S100 180 104 204"/>
+    <path d="M114 70 C110 110 118 150 112 196"/>
+    <path d="M140 56 C144 96 136 126 142 166 S138 196 142 204"/>
+    <path d="M154 62 C150 100 158 140 152 180"/>
+    <path d="M180 54 C184 88 176 118 182 152 S178 186 182 204"/>
+    <path d="M196 66 C192 104 200 146 194 194"/>
+    <!-- 가로 프레임 -->
+    <path d="M44 28 C90 24 130 34 176 28 S212 26 220 30"/>
+    <path d="M56 38 C100 42 150 34 200 40"/>
+    <path d="M40 222 C90 218 130 228 176 222 S212 220 216 224"/>
+    <path d="M60 232 C110 236 160 228 204 232"/>
+    <!-- 세로 프레임 -->
+    <path d="M28 54 C24 100 34 140 28 200"/>
+    <path d="M38 64 C42 110 34 160 40 196"/>
+    <path d="M228 56 C232 100 222 150 228 200"/>
+    <path d="M218 62 C214 110 222 160 216 194"/>
+  </g>
+
+  <!-- 옹이 -->
+  <g fill="none" stroke="#6E4524" stroke-opacity="0.3" stroke-width="2">
+    <ellipse cx="148" cy="110" rx="5" ry="8"/>
+    <ellipse cx="66" cy="172" rx="4" ry="6"/>
+  </g>
+
+  <!-- 프레임 안쪽 그림자(안쪽 판자가 한 단 들어간 느낌) -->
+  <rect x="48" y="48" width="160" height="160" fill="none" stroke="#6E4524" stroke-opacity="0.35" stroke-width="3"/>
+
+  <!-- 프레임 윗면 하이라이트 (작은 면, 흰색 반투명) -->
+  <g fill="#FFFFFF" fill-opacity="0.16">
+    <rect x="21" y="21" width="214" height="5" rx="2"/>
+    <rect x="50" y="210" width="156" height="4" rx="2"/>
+  </g>
+
+  <!-- 못: 2 돌 #8C8A86, 작은 하이라이트 -->
+  <g fill="#8C8A86">
+    <circle cx="32" cy="32" r="7"/>
+    <circle cx="224" cy="32" r="7"/>
+    <circle cx="32" cy="224" r="7"/>
+    <circle cx="224" cy="224" r="7"/>
+  </g>
+  <g fill="#FFFFFF" fill-opacity="0.55">
+    <circle cx="30" cy="30" r="2.5"/>
+    <circle cx="222" cy="30" r="2.5"/>
+    <circle cx="30" cy="222" r="2.5"/>
+    <circle cx="222" cy="222" r="2.5"/>
+  </g>
+
+  <!-- 외곽선: 자재색을 어둡게 한 얇은 선, 블록 폭 224의 약 2% = 4.5 → 5 -->
+  <!-- 색: 1 나무 외곽선 #6E4524 -->
+  <rect x="16" y="16" width="224" height="224" rx="6" fill="none" stroke="#6E4524" stroke-width="5"/>
+</svg>

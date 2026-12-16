@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- 특수 합금 블록 (docs/art-style-guide.md 팔레트 A). 배경 투명. -->
+  <!-- 구성: 철판 바탕 + 넓은 사선 광택 + 왼쪽 하늘색·오른쪽 보라 에너지가 빛으로 번짐 -->
+  <!-- 에너지는 선으로 그리지 않고 흐릿하게 번지는 빛 덩어리로만 표현: 균열 표시와 헷갈리지 않게 -->
+  <defs>
+    <clipPath id="block">
+      <rect x="16" y="16" width="224" height="224" rx="6"/>
+    </clipPath>
+    <!-- 면 전체 색감: 양옆이 진하고 가운데는 옅게 -->
+    <linearGradient id="tint" gradientUnits="userSpaceOnUse" x1="16" y1="0" x2="240" y2="0">
+      <stop offset="0" stop-color="#6FD3E0" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#6FD3E0" stop-opacity="0.15"/>
+      <stop offset="0.6" stop-color="#A07CF0" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#A07CF0" stop-opacity="0.55"/>
+    </linearGradient>
+    <!-- 에너지 빛 덩어리: 가운데 흰빛 → 바깥 색 → 투명 -->
+    <radialGradient id="cyanGlow">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="0.25" stop-color="#6FD3E0" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#6FD3E0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="purpleGlow">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="0.25" stop-color="#A07CF0" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#A07CF0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanSoft">
+      <stop offset="0" stop-color="#6FD3E0" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#6FD3E0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="purpleSoft">
+      <stop offset="0" stop-color="#A07CF0" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#A07CF0" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 테두리 빛: 왼쪽 하늘색 → 오른쪽 보라 -->
+    <linearGradient id="sideToSide" gradientUnits="userSpaceOnUse" x1="16" y1="0" x2="240" y2="0">
+      <stop offset="0" stop-color="#6FD3E0"/>
+      <stop offset="0.5" stop-color="#6FD3E0"/>
+      <stop offset="1" stop-color="#A07CF0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="rimGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <filter id="twinkle" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="g"/>
+      <feMerge>
+        <feMergeNode in="g"/>
+        <feMergeNode in="g"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- ===== 바탕: 철판 ===== -->
+  <rect x="16" y="16" width="224" height="224" rx="6" fill="#5E6E7E"/>
+
+  <g clip-path="url(#block)">
+    <!-- 면 색감: 왼쪽 하늘색, 오른쪽 보라 -->
+    <rect x="16" y="16" width="224" height="224" fill="url(#tint)"/>
+
+    <!-- 넓은 사선 광택 -->
+    <g fill="#FFFFFF" filter="url(#soft)">
+      <polygon points="40,240 150,16 196,16 86,240" fill-opacity="0.22"/>
+      <polygon points="118,240 216,16 232,16 134,240" fill-opacity="0.16"/>
+      <polygon points="16,150 70,16 84,16 16,190" fill-opacity="0.12"/>
+    </g>
+    <polygon points="62,240 168,16 180,16 74,240" fill="#FFFFFF" fill-opacity="0.16"/>
+
+    <!-- ===== 에너지: 번지는 빛 덩어리 (screen 합성) ===== -->
+    <g style="mix-blend-mode:screen">
+      <!-- 넓게 깔리는 기운 -->
+      <ellipse cx="34" cy="128" rx="60" ry="120" fill="url(#cyanSoft)"/>
+      <ellipse cx="222" cy="128" rx="60" ry="120" fill="url(#purpleSoft)"/>
+      <!-- 왼쪽 하늘색 빛 덩어리: 사선(광택과 같은 방향)으로 길쭉하게 -->
+      <ellipse cx="0" cy="0" rx="46" ry="18" fill="url(#cyanGlow)" transform="translate(44 70) rotate(-55)"/>
+      <ellipse cx="0" cy="0" rx="54" ry="20" fill="url(#cyanGlow)" transform="translate(52 150) rotate(-55)"/>
+      <ellipse cx="0" cy="0" rx="40" ry="16" fill="url(#cyanGlow)" transform="translate(84 214) rotate(-55)"/>
+      <!-- 오른쪽 보라 빛 덩어리 -->
+      <ellipse cx="0" cy="0" rx="44" ry="18" fill="url(#purpleGlow)" transform="translate(206 50) rotate(-55)"/>
+      <ellipse cx="0" cy="0" rx="52" ry="20" fill="url(#purpleGlow)" transform="translate(212 118) rotate(-55)"/>
+      <ellipse cx="0" cy="0" rx="46" ry="18" fill="url(#purpleGlow)" transform="translate(200 200) rotate(-55)"/>
+      <!-- 가운데로 번지는 옅은 빛 -->
+      <ellipse cx="0" cy="0" rx="40" ry="14" fill="url(#cyanSoft)" transform="translate(110 130) rotate(-55)"/>
+      <ellipse cx="0" cy="0" rx="36" ry="12" fill="url(#purpleSoft)" transform="translate(160 160) rotate(-55)"/>
+    </g>
+
+    <!-- 테두리 안쪽으로 번지는 빛 (선 없이 흐릿하게) -->
+    <rect x="27" y="27" width="202" height="202" rx="3" fill="none" stroke="url(#sideToSide)" stroke-width="8" stroke-opacity="0.7" filter="url(#rimGlow)" style="mix-blend-mode:screen"/>
+  </g>
+
+  <!-- 모따기 (철재와 같은 방식) -->
+  <polygon points="16,16 240,16 230,26 26,26" fill="#FFFFFF" fill-opacity="0.28"/>
+  <polygon points="16,16 26,26 26,230 16,240" fill="#FFFFFF" fill-opacity="0.16"/>
+  <polygon points="240,16 240,240 230,230 230,26" fill="#343D46" fill-opacity="0.3"/>
+  <polygon points="16,240 26,230 230,230 240,240" fill="#343D46" fill-opacity="0.45"/>
+
+  <!-- 반짝임: 모서리와 빛 덩어리 위 -->
+  <g filter="url(#twinkle)" fill="#FFFFFF">
+    <path d="M27 17 L29.5 24.5 L37 27 L29.5 29.5 L27 37 L24.5 29.5 L17 27 L24.5 24.5 Z"/>
+    <path d="M229 17 L231.5 24.5 L239 27 L231.5 29.5 L229 37 L226.5 29.5 L219 27 L226.5 24.5 Z"/>
+    <path d="M27 219 L29.5 226.5 L37 229 L29.5 231.5 L27 239 L24.5 231.5 L17 229 L24.5 226.5 Z"/>
+    <path d="M229 219 L231.5 226.5 L239 229 L231.5 231.5 L229 239 L226.5 231.5 L219 229 L226.5 226.5 Z"/>
+    <path d="M52 142 L54 148 L60 150 L54 152 L52 158 L50 152 L44 150 L50 148 Z"/>
+    <path d="M212 110 L214 116 L220 118 L214 120 L212 126 L210 120 L204 118 L210 116 Z"/>
+    <path d="M128 124 L129.2 127 L132 128 L129.2 129 L128 132 L126.8 129 L124 128 L126.8 127 Z"/>
+    <circle cx="44" cy="70" r="1.6"/>
+    <circle cx="206" cy="50" r="1.6"/>
+    <circle cx="84" cy="214" r="1.4"/>
+    <circle cx="200" cy="200" r="1.4"/>
+  </g>
+
+  <!-- 외곽선: 5 특수 합금 외곽선 #386A70, 블록 폭 224의 약 2% = 5 -->
+  <rect x="16" y="16" width="224" height="224" rx="6" fill="none" stroke="#386A70" stroke-width="5"/>
+</svg>

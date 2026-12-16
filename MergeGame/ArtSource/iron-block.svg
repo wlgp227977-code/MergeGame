@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- 철재 블록 (docs/art-style-guide.md 팔레트 A). 배경 투명. -->
+  <!-- 긁힘 자국은 그리지 않음: 균열 표시와 헷갈리지 않게 (가이드 '하지 않을 것') -->
+  <!-- 몸체: 4 철 #5E6E7E -->
+  <rect x="16" y="16" width="224" height="224" rx="6" fill="#5E6E7E"/>
+
+  <!-- 모따기: 위·왼쪽 밝게, 아래·오른쪽 어둡게 -->
+  <polygon points="16,16 240,16 230,26 26,26" fill="#FFFFFF" fill-opacity="0.28"/>
+  <polygon points="16,16 26,26 26,230 16,240" fill="#FFFFFF" fill-opacity="0.16"/>
+  <polygon points="240,16 240,240 230,230 230,26" fill="#343D46" fill-opacity="0.35"/>
+  <polygon points="16,240 26,230 230,230 240,240" fill="#343D46" fill-opacity="0.5"/>
+  <rect x="26" y="26" width="204" height="204" fill="none" stroke="#343D46" stroke-opacity="0.3" stroke-width="1.5"/>
+
+  <!-- 금속 반사: 대각선 광택 띠 (면 전체가 아니라 띠로만) -->
+  <g fill="#FFFFFF">
+    <polygon points="26,150 150,26 186,26 26,186" fill-opacity="0.1"/>
+    <polygon points="26,196 196,26 206,26 26,206" fill-opacity="0.14"/>
+    <polygon points="96,230 230,96 230,124 124,230" fill-opacity="0.07"/>
+  </g>
+
+  <!-- 외곽선: 4 철 외곽선 #343D46, 블록 폭 224의 약 2% = 5 -->
+  <rect x="16" y="16" width="224" height="224" rx="6" fill="none" stroke="#343D46" stroke-width="5"/>
+</svg>
