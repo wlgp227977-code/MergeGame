@@ -9,8 +9,11 @@ using UnityEngine;
 /// - 이미 자리 잡은 블록은 움직이지 않는다. 새로 놓인 블록이 그 옆으로 와서 붙는다 (밀어내지 않음).
 /// - 같은 층: 중심 높이 차이가 반 칸(HalfSize) 미만인 받쳐진 블록.
 ///
-/// 움직이는 블록: 받쳐진(토대까지 이어진) 블록 중 아직 자리 잡지 않았고, 위에 얹힌 블록이 없고,
+/// 움직이는 블록: 받쳐진(토대까지 이어진) 블록 중 아직 자리 잡지 않았고,
 /// 평평하게 놓여(3° 이내) 흔들리지 않으며, 위아래로 움직이지 않는 블록.
+/// 위에 블록이 얹혀 있어도 미끄러진다(#46). 얹힌 블록들(그 위의 블록까지)은 같은 속도로 함께 옮겨, 블록끼리 마찰로 끌리거나 흔들리지 않게 한다.
+/// 얹힌 블록이 다른 블록에도 걸쳐 있거나 아직 내려앉는(튕기는·흔들리는) 중이면 자리 잡지 않고 기다린다.
+/// 옆 블록에 닿았는지는 함께 움직이는 블록 전부로 살핀다(위층 블록이 옆 블록을 밀지 않게).
 /// 다른 블록 위에 놓인 블록은 받침 블록 중심에서 (반폭 - CenterPullEdgeMargin)까지만 걸쳐 나간다(무게중심은 받침 위, 떨어지지 않음).
 ///
 /// 자리 잡기(#38): 옆 블록에 닿았거나, 혼자이거나, 더 갈 수 없으면 가로로 멈춘 뒤 자리 잡은 것으로 기록한다.
@@ -25,6 +28,10 @@ public class CenterPull
     readonly HashSet<Piece> sliding = new HashSet<Piece>();
     readonly Dictionary<Piece, Piece[]> settledOn = new Dictionary<Piece, Piece[]>(); // 자리 잡은 블록 → 그때 받쳐 주던 블록들
     readonly List<Piece> gone = new List<Piece>();
+    readonly Dictionary<Piece, List<Piece>> riders = new Dictionary<Piece, List<Piece>>(); // 블록 → 바로 위에 얹힌 블록들 (이번 단계)
+    readonly List<Piece> stack = new List<Piece>();       // 함께 움직일 블록 (맨 앞이 미끄러지는 블록)
+    readonly HashSet<Piece> stackSet = new HashSet<Piece>();
+    readonly List<(Piece piece, float vx)> carries = new List<(Piece, float)>(); // 이번 단계에 얹힌 블록에 그대로 줄 가로 속도
 
     public CenterPull(PieceSpawner pieceSpawner, WeightSystem weightSystem)
     {
@@ -45,6 +52,8 @@ public class CenterPull
         gone.Clear();
         foreach (var p in settledOn.Keys) if (p == null) gone.Add(p);
         foreach (var p in gone) settledOn.Remove(p);
+        BuildRiders();
+        carries.Clear();
 
         foreach (var p in spawner.Pieces)
         {
@@ -62,7 +71,7 @@ public class CenterPull
 
             if (!CanMove(p, out float lo, out float hi))
             {
-                // 움직일 수 없는 블록(위에 블록이 얹힘 등)은 그 자리에 자리 잡는다
+                // 움직일 수 없는 블록(기울어짐·받침이 움직이는 중 등)은 그 자리에 자리 잡는다
                 if (wasSliding) StopSliding(p);
                 if (p.IsSupported) TrySettle(p);
                 continue;
@@ -81,10 +90,24 @@ public class CenterPull
             float dir = Mathf.Sign(neighbor.Body.position.x - x);
             float target = Mathf.Clamp(neighbor.Body.position.x - dir * PieceTiers.BlockSize, lo, hi); // 옆 블록에 맞닿는 자리 (걸칠 수 있는 범위 안)
             float dist = (target - x) * dir; // 옆 블록 쪽으로 가야 할 거리
+            if (dist < GameConfig.CenterPullStopDistance)
+            {
+                // 더 갈 수 없음: 멈추고 자리 잡는다
+                if (wasSliding) StopSliding(p);
+                TrySettle(p);
+                continue;
+            }
+
+            if (!CollectStack(p))
+            {
+                // 얹힌 블록이 다른 블록에도 걸쳐 있거나 아직 내려앉는 중: 자리 잡지 않고 기다린다
+                if (wasSliding) StopSliding(p);
+                continue;
+            }
 
             float step = GameConfig.CenterPullSpeed * dt;
-            float gap = SideGap(p, dir, step + GameConfig.CenterPullProbe);
-            if (gap <= GameConfig.CenterPullTouchGap || dist < GameConfig.CenterPullStopDistance)
+            float gap = StackSideGap(dir, step + GameConfig.CenterPullProbe);
+            if (gap <= GameConfig.CenterPullTouchGap)
             {
                 // 옆 블록에 닿았거나 더 갈 수 없음: 멈추고 자리 잡는다 (옆 블록을 밀지 않는다)
                 if (wasSliding) StopSliding(p);
@@ -98,6 +121,80 @@ public class CenterPull
             var v = p.Body.linearVelocity;
             v.x = dir * move / dt;
             p.Body.linearVelocity = v;
+            carries.Add((p, v.x));
+        }
+
+        ApplyCarries();
+    }
+
+    /// <summary>받침 정보로 블록마다 바로 위에 얹힌 블록 목록을 만든다.</summary>
+    void BuildRiders()
+    {
+        gone.Clear();
+        foreach (var kv in riders)
+        {
+            if (kv.Key == null) gone.Add(kv.Key);
+            else kv.Value.Clear();
+        }
+        foreach (var p in gone) riders.Remove(p);
+
+        foreach (var q in spawner.Pieces)
+        {
+            if (q == null || !q.IsReleased || q.IsMerging) continue;
+            foreach (var s in weights.SupportersOf(q))
+            {
+                if (s == null) continue;
+                if (!riders.TryGetValue(s, out var list)) riders[s] = list = new List<Piece>();
+                list.Add(q);
+            }
+        }
+    }
+
+    /// <summary>
+    /// p와 그 위에 얹힌 블록 전부(위의 위까지)를 stack에 모은다.
+    /// 얹힌 블록이 이 묶음 밖의 블록·토대에도 걸쳐 있거나, 기울어졌거나 흔들리거나 위아래로 움직이는 중이면 false (함께 옮길 수 없음).
+    /// </summary>
+    bool CollectStack(Piece p)
+    {
+        stack.Clear();
+        stackSet.Clear();
+        stack.Add(p);
+        stackSet.Add(p);
+        for (int i = 0; i < stack.Count; i++)
+        {
+            if (!riders.TryGetValue(stack[i], out var list)) continue;
+            foreach (var q in list)
+                if (stackSet.Add(q)) stack.Add(q);
+        }
+
+        for (int i = 1; i < stack.Count; i++)
+        {
+            var q = stack[i];
+            if (q.IsMerging || weights.IsOnFoundation(q)) return false;
+            if (!IsUpright(q) || Mathf.Abs(q.Body.linearVelocity.y) > GameConfig.CenterPullMaxFallSpeed) return false;
+            foreach (var s in weights.SupportersOf(q))
+                if (s == null || !stackSet.Contains(s)) return false; // 묶음 밖 블록에도 걸쳐 있음
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// 이번 단계에 움직이거나 멈춘 블록의 가로 속도를 그 위에 얹힌 블록 전부에 그대로 준다.
+    /// 위에서부터 적용해, 여러 층이 겹치면 가장 아래 블록의 속도가 남는다(묶음 전체가 한 덩어리로 움직임).
+    /// </summary>
+    void ApplyCarries()
+    {
+        if (carries.Count == 0) return;
+        carries.Sort((a, b) => b.piece.Body.position.y.CompareTo(a.piece.Body.position.y));
+        foreach (var (piece, vx) in carries)
+        {
+            CollectStack(piece);
+            for (int i = 1; i < stack.Count; i++)
+            {
+                var v = stack[i].Body.linearVelocity;
+                v.x = vx;
+                stack[i].Body.linearVelocity = v;
+            }
         }
     }
 
@@ -135,6 +232,7 @@ public class CenterPull
         var v = p.Body.linearVelocity;
         v.x = 0f;
         p.Body.linearVelocity = v;
+        carries.Add((p, 0f)); // 함께 옮기던 얹힌 블록도 멈춘다
     }
 
     /// <summary>움직여도 되는 블록이면 true와 갈 수 있는 x 범위를 낸다.</summary>
@@ -143,7 +241,6 @@ public class CenterPull
         lo = float.NegativeInfinity;
         hi = float.PositiveInfinity;
         if (!p.IsSupported) return false;
-        if (p.Load > GameConfig.LoadEpsilon) return false; // 위에 얹힌 블록이 있음
         if (!IsUpright(p)) return false;                   // 기울어졌거나 흔들리는 블록
         if (weights.IsOnFoundation(p)) return true;
 
@@ -181,16 +278,22 @@ public class CenterPull
         return Mathf.Min(a, 90f - a) <= GameConfig.CenterPullMaxAngle && Mathf.Abs(p.Body.angularVelocity) <= GameConfig.CenterPullMaxSpinSpeed;
     }
 
-    /// <summary>dir 쪽으로 maxDistance 안에 있는 가장 가까운 옆 블록까지의 거리 (없으면 무한대). 아래 블록·토대는 제외.</summary>
-    float SideGap(Piece p, float dir, float maxDistance)
+    /// <summary>
+    /// 함께 움직일 블록(stack) 각각에서 dir 쪽으로 maxDistance 안에 있는 가장 가까운 옆 블록까지의 거리 (없으면 무한대).
+    /// 아래·위 접촉과 묶음 안의 블록은 제외.
+    /// </summary>
+    float StackSideGap(float dir, float maxDistance)
     {
         float gap = float.PositiveInfinity;
-        int n = p.Collider.Cast(new Vector2(dir, 0f), hits, maxDistance, true);
-        for (int i = 0; i < n; i++)
+        foreach (var p in stack)
         {
-            var h = hits[i];
-            if (Mathf.Abs(h.normal.x) < 0.7f) continue; // 아래·위 접촉
-            if (h.collider.TryGetComponent(out Piece other) && other != p) gap = Mathf.Min(gap, h.distance);
+            int n = p.Collider.Cast(new Vector2(dir, 0f), hits, maxDistance, true);
+            for (int i = 0; i < n; i++)
+            {
+                var h = hits[i];
+                if (Mathf.Abs(h.normal.x) < 0.7f) continue; // 아래·위 접촉
+                if (h.collider.TryGetComponent(out Piece other) && !stackSet.Contains(other)) gap = Mathf.Min(gap, h.distance);
+            }
         }
         return gap;
     }
