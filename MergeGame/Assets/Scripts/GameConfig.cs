@@ -20,10 +20,16 @@ public static class GameConfig
     public const float SupportContactDepth = 0.25f; // 접촉점이 블록 중심보다 이만큼 아래여야 지지로 본다 (옆면 접촉 제외)
     public const float LoadEpsilon = 0.001f;        // 지지 한계와 같은 하중은 초과가 아니다
 
-    // 중앙 정렬 (#36): 놓인 블록을 토대 중앙 쪽으로 미끄러뜨려 같은 높이 블록끼리 맞닿게
-    public const float CenterPullSpeed = 1f;          // 미끄러지는 속도 (m/s)
-    public const float CenterPullStopDistance = 0.01f; // 목표와 이만큼 가까우면 멈춤
-    public const float CenterPullProbe = 0.03f;       // 옆 블록이 이 거리 안에 있으면 맞닿은 것으로 보고 멈춤
+    // 옆 블록에 붙이기 (#36, #38): 새로 놓인 블록을 같은 층의 가장 가까운 블록 옆으로 미끄러뜨려 맞닿게
+    public const float CenterPullSpeed = 5f;          // 미끄러지는 속도 (m/s). 토대 끝에서 끝(5 m)까지 1초, 보통 0.5초 안 → 다음 블록이 떨어지기 전에 합쳐짐
+    public const float CenterPullTouchGap = 0.02f;    // 옆 블록과 이 거리 안이면 맞닿은 것으로 보고 멈춤 (머지 틈 0.08 m보다 작게)
+    public const float CenterPullStopDistance = 0.01f;  // 갈 거리가 이보다 짧으면 멈추고 자리 잡음
+    public const float CenterPullEdgeMargin = 0.15f;    // 위층 블록이 받침 블록 가장자리에서 걸쳐 나갈 수 있는 한계 = 반폭 - 이 값 (0.35 m)
+    public const float CenterPullRestSpeed = 0.05f;      // 가로 속도가 이보다 작아야 자리 잡은 것으로 봄
+    public const float CenterPullMaxAngle = 3f;         // 이보다 기울어진 블록(모서리로 기댐)은 끌지 않음
+    public const float CenterPullMaxSpinSpeed = 20f;    // 이보다 빠르게 도는(흔들리는) 블록은 끌지 않음 (도/초)
+    public const float CenterPullMaxSupportSpeed = 0.1f; // 받침 블록이 이보다 빠르게 옆으로 움직이면 위층 블록은 기다림
+    public const float CenterPullProbe = 0.03f;       // 한 단계에 갈 거리보다 이만큼 더 앞까지 옆 블록을 살핀다
     public const float CenterPullMaxFallSpeed = 0.5f; // 위아래로 이보다 빠르면(떨어지는·튕기는 중) 움직이지 않음
 
     // 높이
