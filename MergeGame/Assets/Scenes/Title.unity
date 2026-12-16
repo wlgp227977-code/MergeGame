@@ -234,6 +234,7 @@ MonoBehaviour:
   backgroundSprite: {fileID: -5836381744118626211, guid: 9e0564e39b21ef4418ed74249e89bce2, type: 3}
   logoSprite: {fileID: 6944447031546875295, guid: dc71d4ef5ef55704bbfe3c4db9a10ed7, type: 3}
   buttonSprite: {fileID: 8021484674774115536, guid: 593662b181aef794ca2fadee4aca62db, type: 3}
+  boardSprite: {fileID: -5052139849862888004, guid: 4da86775eb8bf58469f9b12ad41c5597, type: 3}
 --- !u!4 &1850668881
 Transform:
   m_ObjectHideFlags: 0
