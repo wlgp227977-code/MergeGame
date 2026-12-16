@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// ESC 메뉴 (#78): 게임 화면 위에 반투명 덮개와 RESUME / OPTIONS / EXIT 버튼을 띄운다.
-/// 나무 버튼 그림이 있으면 시작화면과 같은 나무 버튼을 나무 판 위에 놓고, 없으면 예전 색 버튼으로 그린다.
+/// 나무 버튼 그림이 있으면 같은 그림을 늘린 나무 판 위에 시작화면과 같은 나무 버튼을 놓고, 없으면 예전 색 버튼으로 그린다.
 /// 여닫기와 일시정지는 GameManager가 맡고, 이 클래스는 화면만 만든다.
 /// </summary>
 public class PauseMenu : MonoBehaviour
@@ -21,13 +21,13 @@ public class PauseMenu : MonoBehaviour
     const int ArtButtonFontSize = 28;
     static readonly Vector2 BoardPos = new Vector2(0f, 20f);
     static readonly Vector2 BoardSize = new Vector2(420f, 360f);
-    const float BoardBorderRefHeight = 120f; // 나무 판 테두리가 높이 120일 때의 비율로 보이게 (판이 커져도 테두리는 굵어지지 않음)
+    const float BoardBorderRefHeight = 80f; // 판 나무 틀이 버튼보다 조금 굵게 보이게 (버튼은 60)
 
     GameObject root;
 
     public bool IsOpen => root.activeSelf;
 
-    public void Init(UnityEngine.Events.UnityAction onResume, Sprite buttonSprite = null, Sprite boardSprite = null)
+    public void Init(UnityEngine.Events.UnityAction onResume, Sprite buttonSprite = null)
     {
         MenuUi.EnsureEventSystem();
         MenuUi.AddCanvas(gameObject, SortingOrder);
@@ -44,8 +44,8 @@ public class PauseMenu : MonoBehaviour
 
         if (buttonSprite != null)
         {
-            if (boardSprite != null)
-                MenuUi.CreateSlicedPanel(root.transform, "Board", boardSprite, BoardPos, BoardSize, BoardBorderRefHeight);
+            // 판도 버튼과 같은 나무 판자 그림을 늘려 쓴다
+            MenuUi.CreateSlicedPanel(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
 
             var title = MenuUi.CreateText(root.transform, "Title", "PAUSED", 60, TitleColor, new Vector2(0f, 128f), new Vector2(800f, 90f));
             title.GetComponent<Outline>().effectColor = MenuUi.WoodTextColor;

@@ -28,7 +28,7 @@ public class GameManager : MonoBehaviour
     [Tooltip("BEST 표시선 라벨 뒤에 까는 양피지 (Assets/Art/Parchment.png). 비어 있으면 글자만 그린다")]
     [SerializeField] Sprite parchmentSprite;
 
-    [Tooltip("ESC 메뉴 나무 버튼 (Assets/Art/TitleButton.png). 비어 있으면 색 버튼으로 그린다")]
+    [Tooltip("ESC 메뉴 나무 버튼·메뉴 판 (Assets/Art/TitleButton.png). 비어 있으면 색 버튼으로 그린다")]
     [SerializeField] Sprite menuButtonSprite;
 
     public State CurrentState { get; private set; } = State.Playing;
@@ -88,7 +88,7 @@ public class GameManager : MonoBehaviour
         Dropper.Init(this, spawner, input, blockSprite);
 
         pauseMenu = new GameObject("PauseMenu").AddComponent<PauseMenu>();
-        pauseMenu.Init(() => SetPaused(false), menuButtonSprite, uiBoardSprite);
+        pauseMenu.Init(() => SetPaused(false), menuButtonSprite);
     }
 
     void OnDestroy()

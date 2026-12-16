@@ -130,7 +130,6 @@ public static class MergeGameSetup
             {
                 var so = new SerializedObject(game);
                 so.FindProperty("menuButtonSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleButtonArtPath);
-                so.FindProperty("uiBoardSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(UIBoardArtPath);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
