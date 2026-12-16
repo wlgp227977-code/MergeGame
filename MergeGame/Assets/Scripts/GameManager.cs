@@ -29,7 +29,10 @@ public class GameManager : MonoBehaviour
     [SerializeField] Sprite parchmentSprite;
 
     public State CurrentState { get; private set; } = State.Playing;
-    public bool IsPlaying => CurrentState == State.Playing;
+    /// <summary>진행 중이고 ESC 메뉴(#78)가 닫혀 있을 때만 true. 블록 투하·머지·높이 갱신은 이 값을 본다.</summary>
+    public bool IsPlaying => CurrentState == State.Playing && !IsPaused;
+    /// <summary>ESC 메뉴(#78)가 열려 있는 동안 true. 시간(Time.timeScale)도 멈춘다.</summary>
+    public bool IsPaused { get; private set; }
     public IReadOnlyList<Piece> Pieces => spawner.Pieces;
     public Dropper Dropper { get; private set; }
     public MergeResolver Merger { get; private set; }
@@ -42,9 +45,13 @@ public class GameManager : MonoBehaviour
     Hud hud;
     PieceSpawner spawner;
     GameOverWatcher gameOverWatcher;
+    PauseMenu pauseMenu;
 
     void Awake()
     {
+        // 일시정지한 채로 씬을 나갔다 들어와도 시간이 흐르게 한다 (#78)
+        Time.timeScale = 1f;
+
         if (materialTable == null || piecePrefab == null || blockSprite == null)
         {
             Debug.LogError("GameManager: materialTable/piecePrefab/blockSprite가 비어 있습니다. MergeGame > Setup Scene & Prefabs 메뉴로 다시 셋업하세요.", this);
@@ -76,6 +83,15 @@ public class GameManager : MonoBehaviour
         // 갱신 순서는 StructureSystem이 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
         Dropper.Init(this, spawner, input, blockSprite);
+
+        pauseMenu = new GameObject("PauseMenu").AddComponent<PauseMenu>();
+        pauseMenu.Init(() => SetPaused(false));
+    }
+
+    void OnDestroy()
+    {
+        // 씬을 떠날 때 멈춘 시간이 다른 씬으로 이어지지 않게 한다
+        Time.timeScale = 1f;
     }
 
     void FixedUpdate()
@@ -86,6 +102,14 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        if (input.Pause.WasPressedThisFrame())
+        {
+            SetPaused(!IsPaused);
+            return;
+        }
+
+        if (IsPaused) return;
+
         if (input.Restart.WasPressedThisFrame())
         {
             Restart();
@@ -102,6 +126,14 @@ public class GameManager : MonoBehaviour
         CurrentState = State.GameOver;
         hud.ShowGameOver(true);
         Height.SaveBest();
+    }
+
+    /// <summary>ESC 메뉴(#78)를 열거나 닫고 시간을 멈추거나 다시 흐르게 한다. 게임오버 중에도 열 수 있다.</summary>
+    public void SetPaused(bool paused)
+    {
+        IsPaused = paused;
+        Time.timeScale = paused ? 0f : 1f;
+        pauseMenu.Show(paused);
     }
 
     public void Restart()

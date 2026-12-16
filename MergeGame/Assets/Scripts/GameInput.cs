@@ -12,6 +12,8 @@ public class GameInput : MonoBehaviour
     public InputAction CameraMove { get; private set; }
     /// <summary>카메라 원위치 (#67).</summary>
     public InputAction CameraReset { get; private set; }
+    /// <summary>ESC 메뉴 열기/닫기 (#78).</summary>
+    public InputAction Pause { get; private set; }
 
     void Awake()
     {
@@ -24,6 +26,7 @@ public class GameInput : MonoBehaviour
             .With("Negative", "<Keyboard>/downArrow")
             .With("Positive", "<Keyboard>/upArrow");
         CameraReset = new InputAction("CameraReset", InputActionType.Button, "<Keyboard>/space");
+        Pause = new InputAction("Pause", InputActionType.Button, "<Keyboard>/escape");
     }
 
     void OnEnable()
@@ -34,6 +37,7 @@ public class GameInput : MonoBehaviour
         ToggleLoadDebug.Enable();
         CameraMove.Enable();
         CameraReset.Enable();
+        Pause.Enable();
     }
 
     void OnDisable()
@@ -44,6 +48,7 @@ public class GameInput : MonoBehaviour
         ToggleLoadDebug.Disable();
         CameraMove.Disable();
         CameraReset.Disable();
+        Pause.Disable();
     }
 
     void OnDestroy()
@@ -54,5 +59,6 @@ public class GameInput : MonoBehaviour
         ToggleLoadDebug.Dispose();
         CameraMove.Dispose();
         CameraReset.Dispose();
+        Pause.Dispose();
     }
 }
