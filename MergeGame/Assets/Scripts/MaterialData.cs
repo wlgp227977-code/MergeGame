@@ -23,10 +23,10 @@ public class MaterialData : ScriptableObject
     public MaterialData mergeResult;
 
     [Header("외형")]
-    [Tooltip("블록 색. 스프라이트가 있으면 스프라이트에 곱해진다.")]
+    [Tooltip("자재 색. 스프라이트가 없을 때 블록 색이고, 파괴될 때 파편 색으로도 쓴다.")]
     public Color color = Color.white;
 
-    [Tooltip("블록 스프라이트. 비어 있으면 프리팹의 기본 블록 스프라이트를 쓴다.")]
+    [Tooltip("블록 이미지. 1m × 1m로 늘려 원래 색 그대로 그린다. 비어 있으면 프리팹의 기본 블록 스프라이트를 자재 색으로 칠한다.")]
     public Sprite sprite;
 
     [Tooltip("이 자재 전용 프리팹. 비어 있으면 공용 블록 프리팹을 쓴다.")]

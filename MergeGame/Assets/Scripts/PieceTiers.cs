@@ -28,11 +28,27 @@ public static class PieceTiers
         return result == null ? -1 : table.IndexOf(result);
     }
 
-    /// <summary>외형을 SpriteRenderer에 입힌다. 스프라이트가 지정되지 않았으면 기존 스프라이트를 유지한다.</summary>
+    /// <summary>
+    /// 외형을 SpriteRenderer에 입힌다 (#42).
+    /// 자재 이미지가 있으면 1m × 1m에 꽉 차게 늘려 원래 색 그대로 그린다.
+    /// 없으면 기존 흰 블록 스프라이트를 자재 색으로 칠한다.
+    /// </summary>
     public static void ApplyLook(SpriteRenderer sr, int tier)
     {
         var data = Get(tier);
-        if (data.sprite != null) sr.sprite = data.sprite;
-        sr.color = data.color;
+        if (data.sprite != null)
+        {
+            // Sliced로 바꾸면 Unity가 Transform 스케일을 이미지 비율로 바꾼다 (콜라이더도 같이 줄어듦). 스케일은 그대로 되돌린다.
+            var scale = sr.transform.localScale;
+            sr.sprite = data.sprite;
+            sr.drawMode = SpriteDrawMode.Sliced; // 1px 테두리만 있는 Sliced = 지정한 크기로 늘림
+            sr.size = new Vector2(BlockSize, BlockSize);
+            sr.transform.localScale = scale;
+            sr.color = Color.white;
+        }
+        else
+        {
+            sr.color = data.color;
+        }
     }
 }

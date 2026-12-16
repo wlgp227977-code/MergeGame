@@ -19,5 +19,5 @@ MonoBehaviour:
   isUnlimited: 0
   mergeResult: {fileID: 11400000, guid: 01ef75d301a936c468b7c4e683581656, type: 2}
   color: {r: 0.84705883, g: 0.8235294, b: 0.7607843, a: 1}
-  sprite: {fileID: 0}
+  sprite: {fileID: 8388971730740196708, guid: 7407170aaefdbcd43aa8c8cdb3ebdf62, type: 3}
   prefab: {fileID: 0}
