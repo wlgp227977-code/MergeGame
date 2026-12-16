@@ -541,7 +541,6 @@ public static class MergeGameSetup
         so.FindProperty("backgroundSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleBackgroundArtPath);
         so.FindProperty("logoSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleLogoArtPath);
         so.FindProperty("buttonSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleButtonArtPath);
-        so.FindProperty("boardSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(UIBoardArtPath);
         so.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.MarkSceneDirty(scene);
