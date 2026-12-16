@@ -30,6 +30,8 @@ public static class GameConfig
     public const float CenterPullMaxSupportSpeed = 0.1f; // 받침 블록이 이보다 빠르게 옆으로 움직이면 위층 블록은 기다림
     public const float CenterPullProbe = 0.03f;       // 한 단계에 갈 거리보다 이만큼 더 앞까지 옆 블록을 살핀다
     public const float CenterPullMaxFallSpeed = 0.5f; // 위아래로 이보다 빠르면(떨어지는·튕기는 중) 움직이지 않음
+    public const float CenterPullRowTolerance = 0.05f; // 받침 줄: 블록 바로 아래 줄로 보는 높이 오차 (#58: 미세한 높이 차로 받침에서 빠지지 않게)
+    public const float CenterPullRowJoinGap = 0.1f;    // 받침 줄: 아래 줄 블록 사이 틈이 이 이하면 이어진 바닥으로 봄
 
     // 높이
     public const float HeightFallSpeed = 1f;        // 아래로 이보다 빠르게 움직이는 블록은 높이에서 뺀다 (무너지는 중, #30)

@@ -15,6 +15,7 @@ using UnityEngine;
 /// 얹힌 블록이 다른 블록에도 걸쳐 있거나 아직 내려앉는(튕기는·흔들리는) 중이면 자리 잡지 않고 기다린다.
 /// 옆 블록에 닿았는지는 함께 움직이는 블록 전부로 살핀다(위층 블록이 옆 블록을 밀지 않게).
 /// 다른 블록 위에 놓인 블록은 받침 블록 중심에서 (반폭 - CenterPullEdgeMargin)까지만 걸쳐 나간다(무게중심은 받침 위, 떨어지지 않음).
+/// 받침 범위는 받침 블록과 아래 줄에서 맞닿아 이어진 블록들 전체다(#58: 1 mm 미만 높이 차로 접촉이 빠져도 이어진 바닥 위를 미끄러짐).
 ///
 /// 자리 잡기(#38): 옆 블록에 닿았거나, 혼자이거나, 더 갈 수 없으면 가로로 멈춘 뒤 자리 잡은 것으로 기록한다.
 /// 기울어졌거나 흔들리거나 받침이 움직이는 중이라 지금 움직일 수 없는 블록은 자리 잡지 않고 기다린다(#52: 내려앉는 순간의 흔들림에 자리 잡으면 틈이 남음).
@@ -262,10 +263,37 @@ public class CenterPull
             lo = Mathf.Min(lo, s.Body.position.x);
             hi = Mathf.Max(hi, s.Body.position.x);
         }
+        ExtendAlongRow(p, ref lo, ref hi);
         float reach = PieceTiers.HalfSize - GameConfig.CenterPullEdgeMargin;
         lo -= reach;
         hi += reach;
         return true;
+    }
+
+    /// <summary>
+    /// 받침 블록 중심 범위(lo~hi)를 바로 아래 줄에서 옆으로 맞닿아 이어진 블록들까지 넓힌다 (#58).
+    /// 물리 엔진에서 블록 높이·기울기가 미세하게 달라 실제로는 바로 옆 아래 블록에 닿지 않을 수 있다(1 mm 미만).
+    /// 접촉만으로 범위를 정하면 이어진 바닥 위인데도 중간에 막힌다.
+    /// 아래 줄 = 중심 높이가 p보다 한 칸 아래(±CenterPullRowTolerance), 받쳐지고 평평하게 멈춰 있는 블록.
+    /// </summary>
+    void ExtendAlongRow(Piece p, ref float lo, ref float hi)
+    {
+        float rowY = p.Body.position.y - PieceTiers.BlockSize;
+        float join = PieceTiers.BlockSize + GameConfig.CenterPullRowJoinGap; // 이어진 것으로 보는 중심 간 거리
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (var q in spawner.Pieces)
+            {
+                if (q == null || q == p || !q.IsReleased || q.IsMerging || !q.IsSupported) continue;
+                if (Mathf.Abs(q.Body.position.y - rowY) > GameConfig.CenterPullRowTolerance) continue;
+                if (!IsUpright(q) || Mathf.Abs(q.Body.linearVelocity.x) > GameConfig.CenterPullMaxSupportSpeed) continue;
+                float x = q.Body.position.x;
+                if (x < lo && lo - x <= join) { lo = x; grew = true; }
+                else if (x > hi && x - hi <= join) { hi = x; grew = true; }
+            }
+        }
     }
 
     /// <summary>자리 잡은 뒤 받쳐 주던 블록이 모두 그대로 있으면 true (머지·파괴로 없어지면 다시 자리 잡는다).</summary>
