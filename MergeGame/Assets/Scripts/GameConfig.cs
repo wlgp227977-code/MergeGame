@@ -20,6 +20,12 @@ public static class GameConfig
     public const float SupportContactDepth = 0.25f; // 접촉점이 블록 중심보다 이만큼 아래여야 지지로 본다 (옆면 접촉 제외)
     public const float LoadEpsilon = 0.001f;        // 지지 한계와 같은 하중은 초과가 아니다
 
+    // 중앙 정렬 (#36): 놓인 블록을 토대 중앙 쪽으로 미끄러뜨려 같은 높이 블록끼리 맞닿게
+    public const float CenterPullSpeed = 1f;          // 미끄러지는 속도 (m/s)
+    public const float CenterPullStopDistance = 0.01f; // 목표와 이만큼 가까우면 멈춤
+    public const float CenterPullProbe = 0.03f;       // 옆 블록이 이 거리 안에 있으면 맞닿은 것으로 보고 멈춤
+    public const float CenterPullMaxFallSpeed = 0.5f; // 위아래로 이보다 빠르면(떨어지는·튕기는 중) 움직이지 않음
+
     // 높이
     public const float HeightFallSpeed = 1f;        // 아래로 이보다 빠르게 움직이는 블록은 높이에서 뺀다 (무너지는 중, #30)
 

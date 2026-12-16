@@ -18,6 +18,14 @@ public class WeightSystem
     readonly HashSet<Piece> onFoundation = new HashSet<Piece>();
     readonly ContactPoint2D[] contacts = new ContactPoint2D[32];
 
+    static readonly List<Piece> NoSupporters = new List<Piece>();
+
+    /// <summary>이번 단계에 p를 받치는 블록들 (토대 제외).</summary>
+    public IReadOnlyList<Piece> SupportersOf(Piece p) => supporters.TryGetValue(p, out var list) ? list : NoSupporters;
+
+    /// <summary>이번 단계에 p가 토대에 직접 닿아 있는지.</summary>
+    public bool IsOnFoundation(Piece p) => onFoundation.Contains(p);
+
     public WeightSystem(PieceSpawner pieceSpawner)
     {
         spawner = pieceSpawner;
