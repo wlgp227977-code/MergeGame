@@ -12,6 +12,7 @@ public static class MenuUi
 {
     public static readonly Color TextColor = Color.white;
     public static readonly Color OutlineColor = new Color(0.05f, 0.08f, 0.18f, 0.85f);
+    public static readonly Color WoodTextColor = new Color32(0x6E, 0x45, 0x24, 0xFF); // 나무 버튼 글자: 1 나무 외곽선 색
 
     public static readonly Color StartColor = new Color32(0x3C, 0xA5, 0x5C, 0xFF);
     public static readonly Color RecordsColor = new Color32(0x3A, 0x7B, 0xD5, 0xFF);
@@ -121,6 +122,86 @@ public static class MenuUi
         t.raycastTarget = false;
         t.text = label;
         return button;
+    }
+
+    /// <summary>
+    /// 나무 버튼: 그림을 Sliced로 늘려 원래 색 그대로 그리고, 글자는 나무 외곽선 갈색으로 쓴다.
+    /// 마우스를 올리면 원래 밝기로, 누르면 살짝 어둡게 한다.
+    /// </summary>
+    public static Button CreateSpriteButton(Transform parent, string name, string label, Sprite sprite, Vector2 size, int fontSize, float y, UnityAction onClick)
+    {
+        var button = CreateButton(parent, name, label, Color.white, y, onClick);
+        ((RectTransform)button.transform).sizeDelta = size;
+
+        var image = (Image)button.targetGraphic;
+        // 테두리(나무 틀·못)가 버튼 높이에 맞춰 원래 비율대로 보이게
+        SetSliced(image, sprite, size.y);
+
+        var colors = button.colors;
+        // 꼭짓점 색은 1을 넘을 수 없으므로 평소를 살짝 낮춰 두고, 올리면 원래 색으로 밝아지게 한다.
+        colors.normalColor = colors.selectedColor = new Color(0.93f, 0.93f, 0.93f, 1f);
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+        button.colors = colors;
+
+        var t = button.GetComponentInChildren<Text>();
+        t.fontSize = fontSize;
+        t.color = WoodTextColor;
+        return button;
+    }
+
+    /// <summary>
+    /// 9-slice로 그린다. 테두리는 이미지 높이가 refHeight일 때의 원래 비율 그대로 보인다.
+    /// 테두리 화면 크기 = border × refPPU / (spritePPU × 배율)
+    /// </summary>
+    public static void SetSliced(Image image, Sprite sprite, float refHeight)
+    {
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        float refPpu = image.canvas != null ? image.canvas.referencePixelsPerUnit : 100f;
+        image.pixelsPerUnitMultiplier = refPpu * sprite.rect.height / (sprite.pixelsPerUnit * refHeight);
+    }
+
+    /// <summary>가운데 놓는 9-slice 판 (메뉴 뒤 나무 판 등). 클릭은 받지 않는다.</summary>
+    public static Image CreateSlicedPanel(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 size, float refHeight)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        var image = go.GetComponent<Image>();
+        image.raycastTarget = false;
+        SetSliced(image, sprite, refHeight);
+        return image;
+    }
+
+    /// <summary>화면을 비율 그대로 덮는 그림 (남는 쪽은 잘림).</summary>
+    public static Image CreateCoverImage(Transform parent, string name, Sprite sprite)
+    {
+        var image = CreateFullScreenImage(parent, name, Color.white);
+        image.sprite = sprite;
+        image.raycastTarget = false;
+        var fitter = image.gameObject.AddComponent<AspectRatioFitter>();
+        fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        fitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+        return image;
+    }
+
+    /// <summary>원래 비율 그대로 놓는 그림. 크기는 폭으로 정한다.</summary>
+    public static Image CreatePicture(Transform parent, string name, Sprite sprite, Vector2 pos, float width)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(width, width * sprite.rect.height / sprite.rect.width);
+        var image = go.GetComponent<Image>();
+        image.sprite = sprite;
+        image.raycastTarget = false;
+        return image;
     }
 
     /// <summary>게임 종료. 에디터에서는 플레이 모드를 끝낸다.</summary>

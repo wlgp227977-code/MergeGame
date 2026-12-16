@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 시작화면 (#76): 타이틀 두 줄과 GAME START / RECORDS / OPTIONS / EXIT 버튼을 실행 중에 uGUI로 만든다.
-/// 이미지는 아직 쓰지 않고 버튼마다 색만 다르게 한다. 버튼 모양은 MenuUi가 맞춘다.
+/// 시작화면 (#76): 배경·제목 간판·GAME START / RECORDS / OPTIONS / EXIT 버튼을 실행 중에 uGUI로 만든다.
+/// 그림(배경·간판·나무 버튼)은 셋업이 연결한다. 그림이 비어 있으면 예전처럼 단색 배경·글자 제목·색 버튼으로 그린다.
 /// </summary>
 public class TitleScreen : MonoBehaviour
 {
@@ -11,6 +11,18 @@ public class TitleScreen : MonoBehaviour
 
     static readonly Color BackgroundColor = new Color32(0x1E, 0x2A, 0x44, 0xFF);
     static readonly Color SubtitleColor = new Color32(0xFF, 0xD1, 0x4A, 0xFF);
+
+    // 그림을 쓸 때의 배치 (캔버스 기준 1280x720)
+    const float LogoWidth = 560f;
+    const float LogoCenterY = 190f;
+    static readonly Vector2 ArtButtonSize = new Vector2(300f, 60f);
+    const float ArtButtonGap = 14f;
+    const float ArtButtonTopY = 30f;
+    const int ArtButtonFontSize = 28;
+
+    [SerializeField] Sprite backgroundSprite;
+    [SerializeField] Sprite logoSprite;
+    [SerializeField] Sprite buttonSprite;
 
     void Awake()
     {
@@ -23,16 +35,41 @@ public class TitleScreen : MonoBehaviour
 
         MenuUi.EnsureEventSystem();
         MenuUi.AddCanvas(gameObject);
-        MenuUi.CreateFullScreenImage(transform, "Background", BackgroundColor);
 
-        MenuUi.CreateText(transform, "Title", "Drop & Merge", 72, MenuUi.TextColor, new Vector2(0f, 230f), new Vector2(1000f, 100f));
-        MenuUi.CreateText(transform, "Subtitle", "BLOCKS!", 96, SubtitleColor, new Vector2(0f, 130f), new Vector2(1000f, 120f));
+        if (backgroundSprite != null) MenuUi.CreateCoverImage(transform, "Background", backgroundSprite);
+        else MenuUi.CreateFullScreenImage(transform, "Background", BackgroundColor);
 
-        const float step = MenuUi.ButtonHeight + MenuUi.ButtonGap;
-        MenuUi.CreateButton(transform, "GameStartButton", "GAME START", MenuUi.StartColor, 0f, OnGameStart);
-        MenuUi.CreateButton(transform, "RecordsButton", "RECORDS", MenuUi.RecordsColor, -step, null);
-        MenuUi.CreateButton(transform, "OptionsButton", "OPTIONS", MenuUi.OptionsColor, -step * 2f, null);
-        MenuUi.CreateButton(transform, "ExitButton", "EXIT", MenuUi.ExitColor, -step * 3f, MenuUi.QuitGame);
+        if (logoSprite != null)
+        {
+            MenuUi.CreatePicture(transform, "Logo", logoSprite, new Vector2(0f, LogoCenterY), LogoWidth);
+        }
+        else
+        {
+            MenuUi.CreateText(transform, "Title", "Drop & Merge", 72, MenuUi.TextColor, new Vector2(0f, 230f), new Vector2(1000f, 100f));
+            MenuUi.CreateText(transform, "Subtitle", "BLOCKS!", 96, SubtitleColor, new Vector2(0f, 130f), new Vector2(1000f, 120f));
+        }
+
+        if (buttonSprite != null)
+        {
+            float step = ArtButtonSize.y + ArtButtonGap;
+            CreateArtButton("GameStartButton", "GAME START", ArtButtonTopY, OnGameStart);
+            CreateArtButton("RecordsButton", "RECORDS", ArtButtonTopY - step, null);
+            CreateArtButton("OptionsButton", "OPTIONS", ArtButtonTopY - step * 2f, null);
+            CreateArtButton("ExitButton", "EXIT", ArtButtonTopY - step * 3f, MenuUi.QuitGame);
+        }
+        else
+        {
+            const float step = MenuUi.ButtonHeight + MenuUi.ButtonGap;
+            MenuUi.CreateButton(transform, "GameStartButton", "GAME START", MenuUi.StartColor, 0f, OnGameStart);
+            MenuUi.CreateButton(transform, "RecordsButton", "RECORDS", MenuUi.RecordsColor, -step, null);
+            MenuUi.CreateButton(transform, "OptionsButton", "OPTIONS", MenuUi.OptionsColor, -step * 2f, null);
+            MenuUi.CreateButton(transform, "ExitButton", "EXIT", MenuUi.ExitColor, -step * 3f, MenuUi.QuitGame);
+        }
+    }
+
+    void CreateArtButton(string name, string label, float y, UnityEngine.Events.UnityAction onClick)
+    {
+        MenuUi.CreateSpriteButton(transform, name, label, buttonSprite, ArtButtonSize, ArtButtonFontSize, y, onClick);
     }
 
     void OnGameStart()
