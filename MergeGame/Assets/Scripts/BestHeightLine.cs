@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 최고 높이 표시선 (#32): BEST HEIGHT 위치에 토대보다 넓은 가로 점선을 긋고, 왼쪽 끝에 높이(m)를 양피지 위에 적는다 (#66).
-/// 기록이 갱신되면 함께 올라가고, 저장된 기록이 있으면 시작할 때부터 보인다. 기록이 0이면 숨긴다.
+/// 최고 높이 표시선 (#32): 이번 플레이의 최고 높이(RunBest, #69) 위치에 토대보다 넓은 가로 점선을 긋고,
+/// 왼쪽 끝에 높이(m)를 양피지 위에 적는다 (#66). 저장된 전체 기록(HUD의 BEST HEIGHT)은 따르지 않는다.
+/// 이번 플레이 기록이 갱신되면 함께 올라가고, 무너져도 그 자리에 남는다. 기록이 0이면(시작 직후) 숨긴다.
 /// </summary>
 public class BestHeightLine : MonoBehaviour
 {
@@ -72,7 +73,7 @@ public class BestHeightLine : MonoBehaviour
     {
         if (game == null || game.Height == null) return;
 
-        float best = game.Height.Best;
+        float best = game.Height.RunBest;
         bool show = best > 0.005f;
         if (dashes.activeSelf != show) dashes.SetActive(show);
         var anchor = Anchor;
