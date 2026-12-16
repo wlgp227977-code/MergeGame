@@ -117,7 +117,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 1111
+  spritePixelsToUnits: 916
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -169,10 +169,10 @@ TextureImporter:
       name: wooden block
       rect:
         serializedVersion: 2
-        x: 72
-        y: 107
-        width: 1111
-        height: 1061
+        x: 54
+        y: 54
+        width: 916
+        height: 916
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 1, y: 1, z: 1, w: 1}

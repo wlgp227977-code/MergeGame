@@ -54,7 +54,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 1130
+  spritePixelsToUnits: 916
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -106,10 +106,10 @@ TextureImporter:
       name: Special metal block
       rect:
         serializedVersion: 2
-        x: 76
-        y: 83
-        width: 1130
-        height: 1072
+        x: 54
+        y: 54
+        width: 916
+        height: 916
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 1, y: 1, z: 1, w: 1}
