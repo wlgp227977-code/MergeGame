@@ -7,7 +7,9 @@ using UnityEngine;
 /// 아래로 빠르게 움직이는 블록(무너지는 중)은 높이에서 뺀다.
 /// BEST HEIGHT = 현재 높이가 기록을 넘을 때만 갱신. 무너지거나 머지로 낮아져도 유지하고,
 /// 이 컴퓨터에 저장해 재시작(R)·게임을 다시 켠 뒤에도 남는다(#19 결정).
-/// 게임 오버 뒤에는 갱신하지 않는다.
+/// RunBest = 이번 플레이의 최고 높이 (#69). 규칙은 BEST HEIGHT와 같지만 저장하지 않고 0에서 시작한다.
+/// 재시작은 씬을 다시 불러와 이 객체가 새로 만들어지므로 저절로 0이 된다. 최고 높이 표시선이 쓴다.
+/// 게임 오버 뒤에는 둘 다 갱신하지 않는다.
 /// </summary>
 public class HeightSystem
 {
@@ -19,6 +21,7 @@ public class HeightSystem
 
     public float Current { get; private set; }
     public float Best { get; private set; }
+    public float RunBest { get; private set; }
 
     public HeightSystem(GameManager owner, PieceSpawner pieceSpawner, Hud heightHud)
     {
@@ -43,6 +46,7 @@ public class HeightSystem
         }
 
         Current = Mathf.Max(0f, top - GameConfig.FoundationTopY);
+        if (Current > RunBest) RunBest = Current;
         if (Current > Best)
         {
             Best = Current;

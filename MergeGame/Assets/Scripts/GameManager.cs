@@ -22,6 +22,12 @@ public class GameManager : MonoBehaviour
     [FormerlySerializedAs("circleSprite")]
     [SerializeField] Sprite blockSprite;
 
+    [Tooltip("점수판 뒤에 까는 나무 판 (Assets/Art/UIBoard.png). 비어 있으면 글자만 그린다")]
+    [SerializeField] Sprite uiBoardSprite;
+
+    [Tooltip("BEST 표시선 라벨 뒤에 까는 양피지 (Assets/Art/Parchment.png). 비어 있으면 글자만 그린다")]
+    [SerializeField] Sprite parchmentSprite;
+
     public State CurrentState { get; private set; } = State.Playing;
     public bool IsPlaying => CurrentState == State.Playing;
     public IReadOnlyList<Piece> Pieces => spawner.Pieces;
@@ -51,7 +57,7 @@ public class GameManager : MonoBehaviour
         spawner = new PieceSpawner(this, piecePrefab);
 
         hud = new GameObject("HUD").AddComponent<Hud>();
-        hud.Init();
+        hud.Init(uiBoardSprite);
 
         Merger = new MergeResolver(this, spawner);
         Height = new HeightSystem(this, spawner, hud);
@@ -65,7 +71,7 @@ public class GameManager : MonoBehaviour
         var cam = Camera.main;
         if (cam != null) cam.gameObject.AddComponent<CameraFollow>().Init(this, input);
         new GameObject("Sky").AddComponent<SkyBackground>().Init(cam);
-        new GameObject("BestHeightLine").AddComponent<BestHeightLine>().Init(this, hud);
+        new GameObject("BestHeightLine").AddComponent<BestHeightLine>().Init(this, hud, parchmentSprite);
 
         // 갱신 순서는 StructureSystem이 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();

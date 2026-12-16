@@ -340,7 +340,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1442647314
+--- !u!1001 &1400577775
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -429,6 +429,8 @@ MonoBehaviour:
   materialTable: {fileID: 11400000, guid: eb1997a216dcf534fbd652368d91bddf, type: 2}
   piecePrefab: {fileID: 2063437041225834090, guid: 63007600295576b419de7cfae3384862, type: 3}
   blockSprite: {fileID: 21300000, guid: f5da0af2a2783124cb1bd3ba9e90daf3, type: 3}
+  uiBoardSprite: {fileID: -5052139849862888004, guid: 4da86775eb8bf58469f9b12ad41c5597, type: 3}
+  parchmentSprite: {fileID: 2279351214028215037, guid: fff7646561a420548bb04f231082c8bb, type: 3}
 --- !u!4 &1739178419
 Transform:
   m_ObjectHideFlags: 0
@@ -451,4 +453,4 @@ SceneRoots:
   - {fileID: 519420032}
   - {fileID: 619394802}
   - {fileID: 1739178419}
-  - {fileID: 1442647314}
+  - {fileID: 1400577775}

@@ -15,9 +15,15 @@ public class Hud : MonoBehaviour
     static readonly Color OutlineColor = new Color(0.05f, 0.08f, 0.18f, 0.85f);
     static readonly Color WarnColor = new Color32(0xFF, 0x6B, 0x6B, 0xFF);
 
+    // 점수판 뒤 나무 판 (#66, docs/asset-guide.md '배경판'): 글자 폭에 맞춰 가로로 늘린다
+    const float BoardPadX = 20f;      // 글자 양옆 여백
+    const float BoardRefHeight = 110f; // 이 높이일 때 나무 판 테두리가 원래 비율로 보이게 맞춘다 (두 판 모두 같은 테두리 두께)
+    RectTransform heightBoard;
+    RectTransform fallenBoard;
+
     Font font;
 
-    public void Init()
+    public void Init(Sprite boardSprite)
     {
         cam = Camera.main;
 
@@ -29,6 +35,13 @@ public class Hud : MonoBehaviour
         scaler.matchWidthOrHeight = 1f;
 
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        // 글자보다 먼저 만들어 뒤에 그린다
+        if (boardSprite != null)
+        {
+            heightBoard = CreateBoard("HeightBoard", boardSprite, new Vector2(0f, 1f), new Vector2(12f, -10f), 110f);
+            fallenBoard = CreateBoard("FallenBoard", boardSprite, new Vector2(1f, 1f), new Vector2(-12f, -10f), 74f);
+        }
 
         heightText = CreateText("Height", font, 34, TextAnchor.UpperLeft);
         heightText.lineSpacing = 1.1f;
@@ -72,6 +85,80 @@ public class Hud : MonoBehaviour
         return t;
     }
 
+    /// <summary>모서리 기준으로 붙는 나무 판. 9-slice로 늘려도 모따기·외곽선 두께가 그대로다.</summary>
+    RectTransform CreateBoard(string name, Sprite sprite, Vector2 corner, Vector2 offset, float height)
+    {
+        var rt = CreateSliced(name, sprite, BoardRefHeight);
+        rt.anchorMin = rt.anchorMax = rt.pivot = corner;
+        rt.anchoredPosition = offset;
+        rt.sizeDelta = new Vector2(200f, height);
+        return rt;
+    }
+
+    /// <summary>
+    /// 월드 위치를 따라다니는 배경판 (위치·폭은 호출한 쪽이 맞춘다). 기준점은 오른쪽 가운데.
+    /// 글자는 이 판의 자식으로 넣으면 판 위에 그려진다.
+    /// </summary>
+    public RectTransform CreateWorldPlate(string name, Sprite sprite, float height)
+    {
+        var rt = CreateSliced(name, sprite, height);
+        rt.anchorMin = rt.anchorMax = Vector2.zero;
+        rt.pivot = new Vector2(1f, 0.5f);
+        rt.sizeDelta = new Vector2(200f, height);
+        rt.SetAsFirstSibling(); // 게임 오버 문구보다 뒤에 그린다
+        return rt;
+    }
+
+    /// <summary>
+    /// 화면 사각형이 점수판(나무 판, 없으면 글자 영역)과 겹치는지. 겹치면 겹친 판 중 가장 낮은 아래쪽 경계(화면 픽셀)를 돌려준다.
+    /// </summary>
+    public bool OverlapsPanels(Rect screenRect, out float lowestBottom)
+    {
+        lowestBottom = float.MaxValue;
+        bool hit = false;
+        foreach (var panel in new[] { heightBoard != null ? heightBoard : heightText.rectTransform, fallenBoard != null ? fallenBoard : fallenText.rectTransform })
+        {
+            var r = ScreenRect(panel);
+            if (!r.Overlaps(screenRect)) continue;
+            hit = true;
+            lowestBottom = Mathf.Min(lowestBottom, r.yMin);
+        }
+        return hit;
+    }
+
+    /// <summary>캔버스 단위 → 화면 픽셀 배율.</summary>
+    public float UiScale => GetComponent<Canvas>().scaleFactor;
+
+    /// <summary>Screen Space - Overlay UI의 화면 사각형 (픽셀, 왼쪽 아래 원점).</summary>
+    public static Rect ScreenRect(RectTransform rt)
+    {
+        var c = new Vector3[4];
+        rt.GetWorldCorners(c);
+        return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+    }
+
+    /// <summary>9-slice 이미지. 늘려도 테두리(모서리·외곽선)는 refHeight 높이일 때의 원래 비율 그대로 보인다.</summary>
+    RectTransform CreateSliced(string name, Sprite sprite, float refHeight)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+        var img = go.AddComponent<Image>();
+        img.sprite = sprite;
+        img.type = Image.Type.Sliced;
+        img.raycastTarget = false;
+        // 테두리 픽셀이 화면에서 차지하는 크기 = border × refPPU / (spritePPU × 배율)
+        float refPpu = GetComponent<Canvas>().referencePixelsPerUnit;
+        img.pixelsPerUnitMultiplier = refPpu * sprite.rect.height / (sprite.pixelsPerUnit * refHeight);
+        return img.rectTransform;
+    }
+
+    /// <summary>나무 판 가로 폭을 글자 폭 + 여백에 맞춘다. 판은 화면 모서리에서 12, 글자는 30 떨어져 있다.</summary>
+    static void FitBoard(RectTransform board, Text text)
+    {
+        if (board == null) return;
+        board.sizeDelta = new Vector2(text.preferredWidth + (30f - 12f) + BoardPadX, board.sizeDelta.y);
+    }
+
     Text CreateText(string name, Font font, int size, TextAnchor anchor)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -87,15 +174,19 @@ public class Hud : MonoBehaviour
         return t;
     }
 
-    /// <summary>단위 m, 소수점 둘째 자리 (예: 3.25 m).</summary>
-    public void SetHeights(float current, float best) =>
-        heightText.text = $"CURRENT HEIGHT  {current:0.00} m\nBEST HEIGHT  {best:0.00} m";
+    /// <summary>단위 m, 소수점 둘째 자리 (예: 3.25 m). 최고 기록 줄은 UI 강조색 #FFC93C (docs/asset-guide.md).</summary>
+    public void SetHeights(float current, float best)
+    {
+        heightText.text = $"CURRENT HEIGHT  {current:0.00} m\n<color=#FFC93C>BEST HEIGHT  {best:0.00} m</color>";
+        FitBoard(heightBoard, heightText);
+    }
 
     /// <summary>떨어진 무게 합 (예: FALLEN 12 / 50). 한계의 70% 이상이면 붉게 표시한다.</summary>
     public void SetFallen(float fallen, float limit)
     {
         fallenText.text = $"FALLEN  {fallen:0.#} / {limit:0.#}";
         fallenText.color = fallen >= limit * 0.7f ? WarnColor : TextColor;
+        FitBoard(fallenBoard, fallenText);
     }
 
     public void ShowGameOver(bool show) => gameOverText.gameObject.SetActive(show);
