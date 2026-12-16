@@ -42,9 +42,11 @@ public class CameraFollow : MonoBehaviour
         Lift = followY - baseY;
 
         var p = transform.position;
-        float move = input != null ? input.CameraMove.ReadValue<float>() : 0f;
+        // ESC 메뉴(#78)가 열려 있으면 카메라 키를 받지 않는다
+        bool acceptInput = input != null && !game.IsPaused;
+        float move = acceptInput ? input.CameraMove.ReadValue<float>() : 0f;
 
-        if (input != null && input.CameraReset.WasPressedThisFrame())
+        if (acceptInput && input.CameraReset.WasPressedThisFrame())
         {
             freeMove = false;
         }
