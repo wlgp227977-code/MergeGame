@@ -22,7 +22,10 @@ public static class GameConfig
 
     // 중앙 정렬 (#36): 놓인 블록을 토대 중앙 쪽으로 미끄러뜨려 같은 높이 블록끼리 맞닿게
     public const float CenterPullSpeed = 1f;          // 미끄러지는 속도 (m/s)
-    public const float CenterPullStopDistance = 0.01f; // 목표와 이만큼 가까우면 멈춤
+    public const float CenterPullStartDistance = 0.05f; // 목표와 이만큼 이상 어긋나야 움직이기 시작 (떨림 방지, #38)
+    public const float CenterPullStopDistance = 0.01f;  // 움직이다가 목표와 이만큼 가까우면 멈춤
+    public const float CenterPullEdgeMargin = 0.15f;    // 위층 블록이 받침 블록 가장자리에서 걸쳐 나갈 수 있는 한계 = 반폭 - 이 값 (0.35 m)
+    public const float CenterPullMaxSupportSpeed = 0.1f; // 받침 블록이 이보다 빠르게 옆으로 움직이면 위층 블록은 기다림
     public const float CenterPullProbe = 0.03f;       // 옆 블록이 이 거리 안에 있으면 맞닿은 것으로 보고 멈춤
     public const float CenterPullMaxFallSpeed = 0.5f; // 위아래로 이보다 빠르면(떨어지는·튕기는 중) 움직이지 않음
 
