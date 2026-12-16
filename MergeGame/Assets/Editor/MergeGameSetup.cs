@@ -31,6 +31,7 @@ public static class MergeGameSetup
     const string FoundationPrefabPath = PrefabDir + "/Foundation.prefab";
     const string OldContainerPrefabPath = PrefabDir + "/Container.prefab";
     const string ScenePath = SceneDir + "/MergeGame.unity";
+    const string TitleScenePath = SceneDir + "/Title.unity"; // 시작화면 (#76)
     const string TemplateScenePath = SceneDir + "/SampleScene.unity";
 
     [MenuItem("MergeGame/Setup Scene & Prefabs")]
@@ -68,6 +69,7 @@ public static class MergeGameSetup
         AssetDatabase.SaveAssets();
 
         CreateScene();
+        CreateTitleScene();
 
         // 벽이 있던 이전 컨테이너 프리팹은 씬에서 토대로 바꾼 뒤에 지운다.
         if (AssetDatabase.LoadAssetAtPath<GameObject>(OldContainerPrefabPath) != null)
@@ -79,6 +81,21 @@ public static class MergeGameSetup
 
         AssetDatabase.SaveAssets();
         Debug.Log("MergeGame setup complete: " + ScenePath);
+    }
+
+    /// <summary>시작화면 씬만 다시 만든다 (#76). 전체 셋업 없이 쓸 수 있다.</summary>
+    [MenuItem("MergeGame/Setup Title Scene")]
+    public static void SetupTitleScene()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("MergeGame setup: Play 모드에서는 실행할 수 없습니다.");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        CreateTitleScene();
+        AssetDatabase.SaveAssets();
+        Debug.Log("MergeGame title scene setup complete: " + TitleScenePath);
     }
 
     // ---------- 에셋 ----------
@@ -441,12 +458,46 @@ public static class MergeGameSetup
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
 
-        // 빌드 0번 = 게임 씬. 템플릿 씬은 더 쓰지 않으므로 지운다.
-        var buildScenes = new System.Collections.Generic.List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) };
-        foreach (var s in EditorBuildSettings.scenes)
-            if (s.path != ScenePath && s.path != TemplateScenePath) buildScenes.Add(s);
-        EditorBuildSettings.scenes = buildScenes.ToArray();
+        UpdateBuildScenes();
+        // 템플릿 씬은 더 쓰지 않으므로 지운다.
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TemplateScenePath) != null)
             AssetDatabase.DeleteAsset(TemplateScenePath);
+    }
+
+    /// <summary>시작화면 씬 (#76): 카메라와 TitleScreen만 둔다. 화면은 TitleScreen이 실행 중에 만든다.</summary>
+    static void CreateTitleScene()
+    {
+        var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(TitleScenePath) != null
+            ? EditorSceneManager.OpenScene(TitleScenePath, OpenSceneMode.Single)
+            : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        var cam = Object.FindFirstObjectByType<Camera>();
+        if (cam == null)
+        {
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.position = new Vector3(0f, 0f, -10f);
+            cam = camGo.AddComponent<Camera>();
+        }
+        cam.orthographic = true;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+
+        if (Object.FindFirstObjectByType<TitleScreen>() == null)
+            new GameObject("TitleScreen").AddComponent<TitleScreen>();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, TitleScenePath);
+        UpdateBuildScenes();
+    }
+
+    /// <summary>빌드 순서: 0번 시작화면, 1번 게임 씬. 있는 씬만 넣고 다른 씬은 그 뒤에 둔다.</summary>
+    static void UpdateBuildScenes()
+    {
+        var buildScenes = new List<EditorBuildSettingsScene>();
+        foreach (var path in new[] { TitleScenePath, ScenePath })
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null) buildScenes.Add(new EditorBuildSettingsScene(path, true));
+        foreach (var s in EditorBuildSettings.scenes)
+            if (s.path != TitleScenePath && s.path != ScenePath && s.path != TemplateScenePath) buildScenes.Add(s);
+        EditorBuildSettings.scenes = buildScenes.ToArray();
     }
 }
