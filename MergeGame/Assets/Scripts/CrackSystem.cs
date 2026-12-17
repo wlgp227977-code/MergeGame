@@ -66,6 +66,7 @@ public class CrackSystem
         Vector2 position = p.Body.position;
         Debris.Burst(position, p.Body.rotation, PieceTiers.Get(tier).color, debrisSprite);
         spawner.Despawn(p);
+        Sfx.Play(Sfx.Sound.Break); // 깨짐 효과음 (#119)
         Broken?.Invoke(tier, position);
     }
 }
