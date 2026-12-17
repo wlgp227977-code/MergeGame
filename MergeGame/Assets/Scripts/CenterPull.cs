@@ -21,13 +21,14 @@ using UnityEngine;
 /// 자리 잡기(#38): 옆 블록에 닿았거나, 혼자이거나, 더 갈 수 없으면 가로로 멈춘 뒤 자리 잡은 것으로 기록한다.
 /// 기울어졌거나 흔들리거나 받침이 움직이는 중이라 지금 움직일 수 없는 블록은 자리 잡지 않고 기다린다(#52: 내려앉는 순간의 흔들림에 자리 잡으면 틈이 남음).
 /// 걸칠 수 있는 범위 끝에 막혀 옆 블록에 못 닿은 블록도 자리 잡지 않고 기다린다(#54: 받침이 덜 잡힌 순간의 좁은 범위로 자리 잡으면 틈이 남음).
-/// 자리 잡은 블록은 떨어지거나(자리 잡은 높이에서 CenterPullSettleDrop 넘게 벗어남), 무너지는 블록에 세게 밀리거나(CenterPullHoldMaxSpeed 이상),
-/// 받쳐 주던 블록이 없어지기 전까지 다시 미끄러지지 않는다.
+/// 자리 잡은 블록은 떨어지거나(자리 잡은 높이에서 CenterPullSettleDrop 넘게 벗어남), 받쳐 주던 블록이 없어지거나 기울기 전까지 다시 미끄러지지 않는다.
 /// 위층 블록이 미끄러지면 마찰로 아래 기둥이 살짝 흔들리고, 그 흔들림으로 다시 미끄러지는 되먹임을 이것으로 끊는다.
 /// 착지 충격으로 튕기기만 해서는(높이가 그대로) 자리 잡음을 풀지 않는다(#81, #84).
 ///
-/// 자리 붙잡기(#81, #84): 자리 잡은 블록에 생긴 느린 가로 속도(CenterPullHoldMaxSpeed 미만: 착지 충격, 위층 블록의 마찰)는 매 단계 없앤다.
-/// 블록이 이음매에 비스듬히 떨어지며 쐐기처럼 아래 블록을 벌리거나, 착지 충격에 아래 블록이 밀리지 않게 한다.
+/// 자리 고정(#81, #84, #100): 자리 잡은 블록은 가로 위치와 회전을 물리에서 고정한다(Rigidbody2D.constraints). 위아래로는 그대로 떨어질 수 있다.
+/// 마찰이 낮고(0.2) 자재 무게 차이가 커서, 고정하지 않으면 착지 충격이 쌓여 높은 기둥이 휘청이고 가운데 블록이 옆으로 빠져나온다.
+/// 블록이 이음매에 비스듬히 떨어지며 쐐기처럼 아래 블록을 벌리거나, 착지 충격에 아래 블록이 밀리지도 않는다.
+/// 아래 블록과 함께 옮겨질 때(ApplyCarries)만 그 단계 동안 고정을 푼다. 자리 잡음이 풀리면 고정도 푼다.
 /// 층에 혼자인 블록도 착지 충격으로 생긴 가로 속도를 없애고 그 자리에 자리 잡는다(놓인 자리 그대로).
 ///
 /// 혼자 자리 잡은 블록(#83): 나중에 같은 층에 자리 잡은 블록이 생겼는데 맞닿아 있지 않으면 자리 잡음을 풀고 그 쪽으로 미끄러진다.
@@ -43,7 +44,6 @@ public class CenterPull
     readonly Dictionary<Piece, Piece[]> settledOn = new Dictionary<Piece, Piece[]>(); // 자리 잡은 블록 → 그때 받쳐 주던 블록들
     readonly Dictionary<Piece, float> settledY = new Dictionary<Piece, float>();      // 자리 잡은 블록 → 그때 중심 높이
     readonly HashSet<Piece> settledAlone = new HashSet<Piece>();                      // 층에 혼자여서 자리 잡은 블록 (#83)
-    readonly HashSet<Piece> carried = new HashSet<Piece>();                           // 직전 단계에 아래 블록과 함께 옮겨진 블록
     readonly List<Piece> gone = new List<Piece>();
     readonly Dictionary<Piece, List<Piece>> riders = new Dictionary<Piece, List<Piece>>(); // 블록 → 바로 위에 얹힌 블록들 (이번 단계)
     readonly List<Piece> stack = new List<Piece>();       // 함께 움직일 블록 (맨 앞이 미끄러지는 블록)
@@ -71,7 +71,6 @@ public class CenterPull
         foreach (var p in settledOn.Keys) if (p == null) gone.Add(p);
         foreach (var p in gone) Unsettle(p);
         settledAlone.RemoveWhere(p => p == null);
-        carried.RemoveWhere(p => p == null);
         BuildRiders();
         carries.Clear();
 
@@ -82,12 +81,12 @@ public class CenterPull
             bool wasSliding = sliding.Contains(p);
             if (!wasSliding && IsStillSettled(p))
             {
-                if (HasFallen(p) || IsPushedHard(p)) Unsettle(p); // 떨어졌거나 세게 밀림: 내려앉으면 다시 자리 잡는다
+                if (HasFallen(p) || HasUnsteadySupporter(p) || IsOverhanging(p)) Unsettle(p); // 떨어졌거나 받침이 기울었거나 받침 밖으로 넘침: 물리에 맡긴다
                 else if (HasGapToSettledNeighbor(p)) Unsettle(p); // 혼자 자리 잡았는데 떨어진 곳에 자리 잡은 이웃이 생김 (#83)
                 else
                 {
-                    // 이미 자리 잡음: 움직이지 않는다. 착지 충격·마찰로 생긴 느린 가로 속도는 없앤다(#81, #84).
-                    Hold(p);
+                    // 이미 자리 잡음: 움직이지 않는다. 가로 위치·회전을 고정한다(#81, #84, #100).
+                    Lock(p);
                     continue;
                 }
             }
@@ -274,7 +273,6 @@ public class CenterPull
     /// </summary>
     void ApplyCarries()
     {
-        carried.Clear();
         if (carries.Count == 0) return;
         carries.Sort((a, b) => b.piece.Body.position.y.CompareTo(a.piece.Body.position.y));
         foreach (var (piece, vx) in carries)
@@ -282,11 +280,11 @@ public class CenterPull
             CollectStack(piece, vx == 0f ? 0f : Mathf.Sign(vx));
             for (int i = 1; i < stack.Count; i++)
             {
+                // 자리 잡아 고정된 얹힌 블록도 이번 단계 동안은 풀어 함께 옮긴다. 다음 단계에 다시 고정된다.
+                if (vx != 0f) Unlock(stack[i]);
                 var v = stack[i].Body.linearVelocity;
                 v.x = vx;
                 stack[i].Body.linearVelocity = v;
-                if (vx != 0f) carried.Add(stack[i]);
-                else carried.Remove(stack[i]);
             }
             foreach (var r in pinned)
             {
@@ -321,6 +319,7 @@ public class CenterPull
     bool TrySettle(Piece p)
     {
         if (Mathf.Abs(p.Body.linearVelocity.x) >= GameConfig.CenterPullRestSpeed) return false;
+        if (IsOverhanging(p)) return false; // 받침 밖으로 넘친 블록은 고정하지 않고 쓰러지게 둔다
         settledOn[p] = new List<Piece>(weights.SupportersOf(p)).ToArray();
         settledY[p] = p.Body.position.y;
         settledAlone.Remove(p);
@@ -333,6 +332,7 @@ public class CenterPull
         settledOn.Remove(p);
         settledY.Remove(p);
         settledAlone.Remove(p);
+        Unlock(p);
     }
 
     /// <summary>자리 잡은 높이에서 CenterPullSettleDrop 넘게 벗어났으면 true (떨어짐). 착지 충격으로 튕기는 정도로는 false.</summary>
@@ -340,11 +340,37 @@ public class CenterPull
         !settledY.TryGetValue(p, out float y) || Mathf.Abs(p.Body.position.y - y) > GameConfig.CenterPullSettleDrop;
 
     /// <summary>
-    /// 아래 블록과 함께 옮겨지는 것이 아닌데 CenterPullHoldMaxSpeed 이상으로 옆으로 움직이면 true (무너지는 블록에 세게 밀림).
-    /// 밀려난 자리에서 다시 옆 블록 쪽으로 미끄러져 붙게 자리 잡음을 푼다.
+    /// 자리 잡을 때 받쳐 주던 블록 중 하나라도 기울었거나 흔들리면 true (아래가 쓰러지는 중).
+    /// 고정된 블록이 기운 받침 위에 똑바로 떠 있지 않게, 자리 잡음을 풀어 물리에 맡긴다.
     /// </summary>
-    bool IsPushedHard(Piece p) =>
-        Mathf.Abs(p.Body.linearVelocity.x) >= GameConfig.CenterPullHoldMaxSpeed && !carried.Contains(p);
+    bool HasUnsteadySupporter(Piece p)
+    {
+        foreach (var s in settledOn[p])
+            if (s != null && !IsUpright(s)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// 중심이 지금 받쳐 주는 블록들의 윗면 밖에 있으면 true (무게중심이 받침 밖: 쓰러져야 함).
+    /// 머지로 받침이 바뀌어 걸친 자리가 줄었을 때 고정된 채 버티지 않고 쓰러지게 한다.
+    /// 토대 위이거나, 튕겨서 받침 접촉이 잠깐 끊긴 경우는 false.
+    /// </summary>
+    bool IsOverhanging(Piece p)
+    {
+        if (weights.IsOnFoundation(p)) return false;
+        var supporters = weights.SupportersOf(p);
+        if (supporters.Count == 0) return false;
+        float lo = float.MaxValue, hi = float.MinValue;
+        foreach (var s in supporters)
+        {
+            if (s == null) continue;
+            lo = Mathf.Min(lo, s.Body.position.x);
+            hi = Mathf.Max(hi, s.Body.position.x);
+        }
+        if (lo > hi) return false;
+        float x = p.Body.position.x;
+        return x < lo - PieceTiers.HalfSize || x > hi + PieceTiers.HalfSize;
+    }
 
     /// <summary>
     /// 혼자여서 자리 잡은 블록인데, 같은 층의 가장 가까운 블록이 자리 잡았고 맞닿아 있지 않으면 true (#83).
@@ -359,13 +385,26 @@ public class CenterPull
         return gap > GameConfig.CenterPullRejoinGap;
     }
 
-    /// <summary>자리 잡은 블록의 느린 가로 속도(착지 충격·위층 블록 마찰)를 없앤다. 빠르게 밀리면(무너짐) 물리에 맡긴다.</summary>
-    static void Hold(Piece p)
+    const RigidbodyConstraints2D Locked = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
+
+    /// <summary>
+    /// 자리 잡은 블록의 가로 위치와 회전을 고정한다(위아래는 그대로). 착지 충격·위층 블록 마찰로 밀리거나
+    /// 높은 기둥이 휘청이며 가운데 블록이 빠져나오지 않게 한다(#81, #84, #100).
+    /// </summary>
+    static void Lock(Piece p)
     {
+        if (p.Body.constraints == Locked) return;
         var v = p.Body.linearVelocity;
-        if (v.x == 0f || Mathf.Abs(v.x) >= GameConfig.CenterPullHoldMaxSpeed) return;
         v.x = 0f;
         p.Body.linearVelocity = v;
+        p.Body.angularVelocity = 0f;
+        p.Body.constraints = Locked;
+    }
+
+    /// <summary>고정을 푼다.</summary>
+    static void Unlock(Piece p)
+    {
+        if (p != null && p.Body != null) p.Body.constraints = RigidbodyConstraints2D.None;
     }
 
     /// <summary>미끄러지기를 멈추고 가로 속도를 없앤다 (지나쳐 떨어지거나 옆 블록을 밀지 않게).</summary>
