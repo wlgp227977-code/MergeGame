@@ -1,7 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>높이 기록(CURRENT/BEST HEIGHT)·NEXT 라벨·게임오버 문구를 표시하는 런타임 uGUI.</summary>
+/// <summary>점수(SCORE/BEST, #165)·높이 기록(CURRENT/BEST HEIGHT)·NEXT 라벨·게임오버 문구·+점수 글자를 표시하는 런타임 uGUI.</summary>
 public class Hud : MonoBehaviour
 {
     Text heightText;
@@ -30,6 +31,22 @@ public class Hud : MonoBehaviour
     const float ChainGap = 6f; // 판 아래 간격
     RectTransform mergeChain;
 
+    // 점수 (#165): 높이 판 첫 줄에 SCORE와 BEST SCORE, 그 아래 두 줄이 높이 기록
+    int score, bestScore;
+    float currentHeight, bestHeight;
+    const float HeightBoardHeight = 152f; // 세 줄 (예전 두 줄은 110)
+
+    // +점수 글자 (#165): 월드 위치에서 떠오르며 사라진다. 카메라가 움직여도 월드 위치를 따라간다
+    class Popup
+    {
+        public Text text;
+        public Vector3 world;
+        public float age;
+        public Color color;
+    }
+    readonly List<Popup> popups = new List<Popup>();
+    static readonly Color BigPopupColor = new Color32(0xFF, 0xC9, 0x3C, 0xFF); // UI 강조색
+
     Font font;
 
     public void Init(Sprite boardSprite)
@@ -48,7 +65,7 @@ public class Hud : MonoBehaviour
         // 글자보다 먼저 만들어 뒤에 그린다
         if (boardSprite != null)
         {
-            heightBoard = CreateBoard("HeightBoard", boardSprite, new Vector2(0f, 1f), new Vector2(12f, -10f), 110f);
+            heightBoard = CreateBoard("HeightBoard", boardSprite, new Vector2(0f, 1f), new Vector2(12f, -10f), HeightBoardHeight);
             fallenBoard = CreateBoard("FallenBoard", boardSprite, new Vector2(1f, 1f), new Vector2(-12f, -10f), 74f);
         }
 
@@ -57,7 +74,7 @@ public class Hud : MonoBehaviour
         var rt = heightText.rectTransform;
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
         rt.anchoredPosition = new Vector2(30f, -24f);
-        rt.sizeDelta = new Vector2(500f, 100f);
+        rt.sizeDelta = new Vector2(500f, HeightBoardHeight - 10f);
 
         CreateMergeChain();
 
@@ -244,8 +261,61 @@ public class Hud : MonoBehaviour
     /// <summary>단위 m, 소수점 둘째 자리 (예: 3.25 m). 최고 기록 줄은 UI 강조색 #FFC93C (docs/asset-guide.md).</summary>
     public void SetHeights(float current, float best)
     {
-        heightText.text = $"CURRENT HEIGHT  {current:0.00} m\n<color=#FFC93C>BEST HEIGHT  {best:0.00} m</color>";
+        currentHeight = current;
+        bestHeight = best;
+        RefreshBoard();
+    }
+
+    /// <summary>이번 판 점수와 저장된 최고 점수 (#165). 세 자리마다 쉼표.</summary>
+    public void SetScore(int current, int best)
+    {
+        score = current;
+        bestScore = best;
+        RefreshBoard();
+    }
+
+    void RefreshBoard()
+    {
+        heightText.text =
+            $"SCORE  {score:N0}   <color=#FFC93C>BEST  {bestScore:N0}</color>\n" +
+            $"CURRENT HEIGHT  {currentHeight:0.00} m\n<color=#FFC93C>BEST HEIGHT  {bestHeight:0.00} m</color>";
         FitBoard(heightBoard, heightText);
+    }
+
+    /// <summary>월드 위치에 +점수 글자를 띄운다 (#165). big은 높이 보너스용으로 더 크고 강조색이다.</summary>
+    public void ShowScorePopup(Vector2 world, string content, bool big)
+    {
+        var t = CreateWorldLabel("ScorePopup", big ? 40 : 30, TextAnchor.MiddleCenter);
+        t.text = content;
+        var popup = new Popup { text = t, world = world, color = big ? BigPopupColor : TextColor };
+        popups.Add(popup);
+        PlacePopup(popup);
+    }
+
+    void PlacePopup(Popup p)
+    {
+        float k = Mathf.Clamp01(p.age / GameConfig.ScorePopupLifetime);
+        Vector3 at = p.world + Vector3.up * (GameConfig.ScorePopupRise * k);
+        p.text.rectTransform.position = cam != null ? cam.WorldToScreenPoint(at) : at;
+        var c = p.color;
+        c.a = 1f - k * k; // 끝에서 빠르게 흐려진다
+        p.text.color = c;
+    }
+
+    void UpdatePopups()
+    {
+        for (int i = popups.Count - 1; i >= 0; i--)
+        {
+            var p = popups[i];
+            p.age += Time.deltaTime;
+            if (p.age >= GameConfig.ScorePopupLifetime)
+            {
+                Destroy(p.text.gameObject);
+                popups.RemoveAt(i);
+                continue;
+            }
+            PlacePopup(p);
+        }
     }
 
     /// <summary>떨어진 무게 합 (예: FALLEN 12 / 30). 한계의 70% 이상이면 붉게 표시한다.</summary>
@@ -260,6 +330,7 @@ public class Hud : MonoBehaviour
 
     void LateUpdate()
     {
+        UpdatePopups();
         if (cam == null || nextLabel == null) return;
         // NEXT 라벨을 월드 공간의 미리보기 원 위에 맞춘다
         Vector3 world = (Vector3)GameConfig.NextPreviewPos + Vector3.up * (0.9f + CameraFollow.ViewLift);
