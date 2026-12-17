@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Iron
   m_EditorClassIdentifier: Assembly-CSharp::MaterialData
   materialName: "\uCCA0"
-  grade: 4
-  weight: 8
-  loadLimit: 80
+  grade: 5
+  weight: 16
+  loadLimit: 160
   isUnlimited: 0
   mergeResult: {fileID: 11400000, guid: db9d442e5419e054688558c99651b77c, type: 2}
   color: {r: 0.37254903, g: 0.41960785, b: 0.47058824, a: 1}

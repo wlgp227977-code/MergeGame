@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Alloy
   m_EditorClassIdentifier: Assembly-CSharp::MaterialData
   materialName: "\uD2B9\uC218 \uD569\uAE08"
-  grade: 5
-  weight: 16
+  grade: 6
+  weight: 32
   loadLimit: 0
   isUnlimited: 1
   mergeResult: {fileID: 0}
