@@ -32,6 +32,9 @@ public static class GameConfig
     public const float CenterPullMaxFallSpeed = 0.5f; // 위아래로 이보다 빠르면(떨어지는·튕기는 중) 움직이지 않음
     public const float CenterPullRowTolerance = 0.05f; // 받침 줄: 블록 바로 아래 줄로 보는 높이 오차 (#58: 미세한 높이 차로 받침에서 빠지지 않게)
     public const float CenterPullRowJoinGap = 0.1f;    // 받침 줄: 아래 줄 블록 사이 틈이 이 이하면 이어진 바닥으로 봄
+    public const float CenterPullSettleDrop = 0.1f;    // 자리 잡은 블록이 그때 높이에서 이만큼 넘게 벗어나면 떨어진 것으로 보고 자리 잡음을 푼다 (#81, #84: 착지 충격의 튕김으로는 풀지 않음)
+    public const float CenterPullHoldMaxSpeed = 1f;    // 자리 잡은 블록의 가로 속도가 이보다 느리면 매 단계 없앤다 (착지 충격·마찰로 밀리지 않게). 더 빠르면(무너짐) 물리에 맡김
+    public const float CenterPullRejoinGap = 0.05f;    // 혼자 자리 잡은 블록과 자리 잡은 이웃 사이 틈이 이보다 크면 다시 미끄러져 붙는다 (#83, 머지 틈 0.08 m보다 작게)
 
     // 높이
     public const float HeightFallSpeed = 1f;        // 아래로 이보다 빠르게 움직이는 블록은 높이에서 뺀다 (무너지는 중, #30)
