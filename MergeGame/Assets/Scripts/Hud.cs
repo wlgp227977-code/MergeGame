@@ -34,7 +34,8 @@ public class Hud : MonoBehaviour
     // 점수 (#165): 높이 판 첫 줄에 SCORE와 BEST SCORE, 그 아래 두 줄이 높이 기록
     int score, bestScore;
     float currentHeight, bestHeight;
-    const float HeightBoardHeight = 152f; // 세 줄 (예전 두 줄은 110)
+    const float HeightBoardHeight = 140f; // 세 줄 (예전 두 줄은 110). 높이 두 줄이 작아져 152에서 줄임 (#169)
+    const int HeightLineFontSize = 28;    // CURRENT/BEST HEIGHT 줄 글자 크기. SCORE 줄(34)보다 작게 (#169)
 
     // +점수 글자 (#165): 월드 위치에서 떠오르며 사라진다. 카메라가 움직여도 월드 위치를 따라간다
     class Popup
@@ -278,7 +279,8 @@ public class Hud : MonoBehaviour
     {
         heightText.text =
             $"SCORE  {score:N0}   <color=#FFC93C>BEST  {bestScore:N0}</color>\n" +
-            $"CURRENT HEIGHT  {currentHeight:0.00} m\n<color=#FFC93C>BEST HEIGHT  {bestHeight:0.00} m</color>";
+            $"<size={HeightLineFontSize}>CURRENT HEIGHT  {currentHeight:0.00} m</size>\n" +
+            $"<size={HeightLineFontSize}><color=#FFC93C>BEST HEIGHT  {bestHeight:0.00} m</color></size>";
         FitBoard(heightBoard, heightText);
     }
 
