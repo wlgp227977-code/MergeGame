@@ -36,6 +36,7 @@ using UnityEngine;
 /// 혼자 자리 잡은 블록(#83): 나중에 같은 층에 자리 잡은 블록이 생겼는데 맞닿아 있지 않으면 자리 잡음을 풀고 그 쪽으로 미끄러진다.
 /// 무너진 뒤 먼저 내려앉은 블록이 혼자로 자리 잡아, 나중에 내려앉은 블록들과 틈을 둔 채 남지 않게 한다.
 /// 이웃이 아직 자리 잡지 않았으면(미끄러져 오는 중) 그대로 기다린다(새 블록이 붙으러 온다).
+/// 이어진 바닥이 없어 그 이웃에 닿을 수 없으면(떨어진 다른 기둥 위 등) 자리 잡음을 풀지 않는다(#107).
 /// </summary>
 public class CenterPull
 {
@@ -443,14 +444,23 @@ public class CenterPull
     /// <summary>
     /// 혼자여서 자리 잡은 블록인데, 같은 층의 가장 가까운 블록이 자리 잡았고 맞닿아 있지 않으면 true (#83).
     /// 이웃이 아직 자리 잡지 않았으면 그 블록이 붙으러 오니 false.
+    /// 이어진 바닥이 없어 맞닿는 자리까지 갈 수 없으면 false (#107: 먼저 놓인 블록이 나중 블록을 따라가지 않게).
     /// </summary>
     bool HasGapToSettledNeighbor(Piece p)
     {
         if (!settledAlone.Contains(p)) return false;
         var neighbor = NearestInRow(p);
         if (neighbor == null || !settledOn.ContainsKey(neighbor)) return false;
-        float gap = Mathf.Abs(neighbor.Body.position.x - p.Body.position.x) - PieceTiers.BlockSize;
-        return gap > GameConfig.CenterPullRejoinGap;
+        float x = p.Body.position.x;
+        float gap = Mathf.Abs(neighbor.Body.position.x - x) - PieceTiers.BlockSize;
+        if (gap <= GameConfig.CenterPullRejoinGap) return false;
+
+        // 이어진 바닥 위에서 실제로 맞닿는 자리까지 갈 수 있을 때만 다시 붙는다(#107).
+        // 떨어진 다른 기둥 위처럼 닿을 수 없는 이웃이면 그대로 둔다. 풀면 걸칠 수 있는 끝까지 따라가 고정이 풀린 채 남는다.
+        if (!CanMove(p, out float lo, out float hi)) return false;
+        float dir = Mathf.Sign(neighbor.Body.position.x - x);
+        float touch = neighbor.Body.position.x - dir * PieceTiers.BlockSize;
+        return (touch - Mathf.Clamp(touch, lo, hi)) * dir <= GameConfig.CenterPullStopDistance;
     }
 
     const RigidbodyConstraints2D Locked = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
