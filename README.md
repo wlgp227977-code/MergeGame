@@ -6,8 +6,9 @@
 > 합칠수록 단단해지지만 그만큼 무거워집니다. 아래 블록이 버틸 수 있을까요?
 
 <p align="center">
-  <img src="MergeGame/docs/images/title-screen.png" alt="시작화면" width="49%">
-  <img src="MergeGame/docs/images/gameplay.png" alt="게임 플레이 화면" width="49%">
+  <img src="MergeGame/docs/images/title-screen.png" alt="시작화면" width="32%">
+  <img src="MergeGame/docs/images/gameplay.png" alt="게임 플레이 화면" width="32%">
+  <img src="MergeGame/docs/images/pause-menu.png" alt="ESC 일시정지 메뉴" width="32%">
 </p>
 
 ## 게임 소개
