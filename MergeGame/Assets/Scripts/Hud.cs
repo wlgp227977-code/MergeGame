@@ -21,6 +21,11 @@ public class Hud : MonoBehaviour
     RectTransform heightBoard;
     RectTransform fallenBoard;
 
+    // 머지 단계 한 줄 (#159): BEST HEIGHT 판 아래 가운데에 1등급 → 최종 등급을 ㅁ-ㅁ-ㅁ로 작게 보여준다
+    const float ChainIconSize = 22f;
+    const float ChainGap = 6f; // 판 아래 간격
+    RectTransform mergeChain;
+
     Font font;
 
     public void Init(Sprite boardSprite)
@@ -49,6 +54,8 @@ public class Hud : MonoBehaviour
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
         rt.anchoredPosition = new Vector2(30f, -24f);
         rt.sizeDelta = new Vector2(500f, 100f);
+
+        CreateMergeChain();
 
         fallenText = CreateText("Fallen", font, 34, TextAnchor.UpperRight);
         rt = fallenText.rectTransform;
@@ -87,6 +94,57 @@ public class Hud : MonoBehaviour
         return t;
     }
 
+    /// <summary>
+    /// 1등급부터 mergeResult를 따라가며 단계 아이콘을 '-'로 잇는다. 판의 자식이라 판 폭이 바뀌어도 가운데에 남는다.
+    /// 판이 없으면 높이 글자 영역 아래 가운데에 붙인다.
+    /// </summary>
+    void CreateMergeChain()
+    {
+        var parent = heightBoard != null ? heightBoard : heightText.rectTransform;
+        var go = new GameObject("MergeChain", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        mergeChain = (RectTransform)go.transform;
+        mergeChain.anchorMin = mergeChain.anchorMax = new Vector2(0.5f, 0f);
+        mergeChain.pivot = new Vector2(0.5f, 1f);
+        mergeChain.anchoredPosition = new Vector2(0f, -ChainGap);
+
+        var row = go.AddComponent<HorizontalLayoutGroup>();
+        row.spacing = 2f;
+        row.childAlignment = TextAnchor.MiddleCenter;
+        row.childControlWidth = row.childControlHeight = false;
+        row.childForceExpandWidth = row.childForceExpandHeight = false;
+        var fit = go.AddComponent<ContentSizeFitter>();
+        fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        // 순환 데이터여도 멈추도록 단계 수만큼만 따라간다
+        int tier = 0;
+        for (int i = 0; i < PieceTiers.Count && tier >= 0; i++, tier = PieceTiers.MergeResultOf(tier))
+        {
+            if (i > 0) AddChainDash();
+            AddChainIcon(tier);
+        }
+    }
+
+    void AddChainIcon(int tier)
+    {
+        var data = PieceTiers.Get(tier);
+        var go = new GameObject(data.materialName, typeof(RectTransform));
+        go.transform.SetParent(mergeChain, false);
+        var img = go.AddComponent<Image>();
+        img.raycastTarget = false;
+        img.sprite = data.sprite;
+        img.color = data.sprite != null ? Color.white : data.color;
+        img.rectTransform.sizeDelta = new Vector2(ChainIconSize, ChainIconSize);
+    }
+
+    void AddChainDash()
+    {
+        var t = CreateText("Dash", font, 20, TextAnchor.MiddleCenter);
+        t.text = "-";
+        t.transform.SetParent(mergeChain, false);
+        t.rectTransform.sizeDelta = new Vector2(10f, ChainIconSize);
+    }
+
     /// <summary>모서리 기준으로 붙는 나무 판. 9-slice로 늘려도 모따기·외곽선 두께가 그대로다.</summary>
     RectTransform CreateBoard(string name, Sprite sprite, Vector2 corner, Vector2 offset, float height)
     {
@@ -118,7 +176,7 @@ public class Hud : MonoBehaviour
     {
         lowestBottom = float.MaxValue;
         bool hit = false;
-        foreach (var panel in new[] { heightBoard != null ? heightBoard : heightText.rectTransform, fallenBoard != null ? fallenBoard : fallenText.rectTransform })
+        foreach (var panel in new[] { heightBoard != null ? heightBoard : heightText.rectTransform, fallenBoard != null ? fallenBoard : fallenText.rectTransform, mergeChain })
         {
             var r = ScreenRect(panel);
             if (!r.Overlaps(screenRect)) continue;
