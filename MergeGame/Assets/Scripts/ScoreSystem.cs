@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -20,6 +21,7 @@ public class ScoreSystem
     public int Best { get; private set; }
 
     int heightSteps; // 이미 보너스를 준 높이 구간 수
+    bool recordedThisRun;
 
     public ScoreSystem(GameManager owner, HeightSystem heightSystem, MergeResolver merger, Hud scoreHud)
     {
@@ -27,6 +29,7 @@ public class ScoreSystem
         height = heightSystem;
         hud = scoreHud;
         Best = PlayerPrefs.GetInt(BestScoreKey, 0);
+        _ = ScoreRecords.Entries; // 기록(#167)을 지금 읽어, 예전 최고 점수를 이번 판의 갱신보다 먼저 옮겨 두게 한다
         merger.Merged += OnMerged;
         hud.SetScore(Score, Best);
     }
@@ -63,6 +66,10 @@ public class ScoreSystem
         {
             Best = Score;
             PlayerPrefs.SetInt(BestScoreKey, Best);
+            // 최고 점수 갱신 기록 (#167): 이번 판의 첫 갱신은 새 줄로, 이후 갱신은 그 줄을 고친다
+            if (recordedThisRun) ScoreRecords.UpdateLatest(Best, DateTime.Now);
+            else ScoreRecords.Add(Best, DateTime.Now);
+            recordedThisRun = true;
         }
         hud.SetScore(Score, Best);
         hud.ShowScorePopup(at, popup, big);
