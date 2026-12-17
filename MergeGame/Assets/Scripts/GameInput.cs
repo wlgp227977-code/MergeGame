@@ -19,6 +19,7 @@ public class GameInput : MonoBehaviour
     {
         Point = new InputAction("Point", InputActionType.Value, "<Pointer>/position", expectedControlType: "Vector2");
         Drop = new InputAction("Drop", InputActionType.Button, "<Mouse>/leftButton");
+        Drop.AddBinding("<Keyboard>/e"); // E키로도 투하 (#131)
         Restart = new InputAction("Restart", InputActionType.Button, "<Keyboard>/r");
         ToggleLoadDebug = new InputAction("ToggleLoadDebug", InputActionType.Button, "<Keyboard>/f1");
         CameraMove = new InputAction("CameraMove", InputActionType.Value, expectedControlType: "Axis");

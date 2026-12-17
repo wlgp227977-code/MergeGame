@@ -59,6 +59,7 @@ public static class GameConfig
     // 카메라 (#32): 탑 꼭대기가 화면 세로 중앙에 오도록 따라간다
     public const float CameraFollowTime = 0.3f;    // 따라가는 부드러움 (SmoothDamp 시간)
     public const float CameraFreeMoveSpeed = 8f;   // 방향키로 움직이는 속도 (m/s, #67)
+    public const float CameraEdgeZone = 0.05f;     // 마우스를 대면 카메라가 움직이는 화면 위/아래 가장자리 (화면 높이 비율, #131)
 
     // 최고 높이 표시선 (#32)
     public const float BestLineHalfWidth = 4.5f;   // 토대(반폭 3m)보다 넓게
