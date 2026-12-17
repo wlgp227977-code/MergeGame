@@ -152,9 +152,7 @@ public class CenterPull
             if (q == null || !q.IsReleased || q.IsMerging) continue;
             foreach (var s in weights.SupportersOf(q))
             {
-                if (s == null) continue;
-                // 같은 층 옆 블록은 높이가 미세하게 달라 받침 목록에 끼기도 한다: 한 칸 위에 있는 블록만 얹힌 블록으로 본다
-                if (q.Body.position.y - s.Body.position.y < PieceTiers.HalfSize) continue;
+                if (s == null) continue; // 받침 목록에는 같은 층 옆 블록이 끼지 않는다 (WeightSystem, #80)
                 if (!riders.TryGetValue(s, out var list)) riders[s] = list = new List<Piece>();
                 list.Add(q);
             }

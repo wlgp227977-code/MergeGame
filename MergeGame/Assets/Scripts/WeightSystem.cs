@@ -81,7 +81,9 @@ public class WeightSystem
 
     /// <summary>
     /// p의 아랫면 쪽에서 닿아 있는 블록을 지지 블록으로 모은다. 토대(블록이 아닌 콜라이더)에 닿아 있으면 true.
-    /// 접촉점이 p 중심보다 충분히 아래에 있고, 상대 블록 중심도 p보다 아래에 있어야 지지로 본다(옆면 접촉 제외).
+    /// 접촉점이 p 중심보다 충분히 아래에 있고, 상대 블록 중심이 p보다 반 칸 이상 아래에 있어야 지지로 본다(옆면 접촉 제외).
+    /// 옆면끼리 맞닿아도 접촉점이 옆면 아래 모서리에 생겨 접촉점 조건만으로는 걸러지지 않는다.
+    /// 같은 층 블록은 물리 오차로 중심 높이가 미세하게 달라, "조금이라도 아래"를 기준으로 하면 옆 블록이 지지로 끼어 하중이 옆으로 넘어간다(#80).
     /// </summary>
     bool FindSupporters(Piece p, List<Piece> result)
     {
@@ -101,7 +103,7 @@ public class WeightSystem
                 continue;
             }
             if (below == p || !below.IsReleased || below.IsMerging) continue;
-            if (below.Body.position.y >= centerY) continue;
+            if (centerY - below.Body.position.y < PieceTiers.HalfSize) continue; // 같은 층 옆 블록 (#80)
             if (!result.Contains(below)) result.Add(below);
         }
         return onGround;
