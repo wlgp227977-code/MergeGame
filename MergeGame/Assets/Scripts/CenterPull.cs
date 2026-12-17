@@ -29,6 +29,8 @@ using UnityEngine;
 /// 마찰이 낮고(0.2) 자재 무게 차이가 커서, 고정하지 않으면 착지 충격이 쌓여 높은 기둥이 휘청이고 가운데 블록이 옆으로 빠져나온다.
 /// 블록이 이음매에 비스듬히 떨어지며 쐐기처럼 아래 블록을 벌리거나, 착지 충격에 아래 블록이 밀리지도 않는다.
 /// 아래 블록과 함께 옮겨질 때(ApplyCarries)만 그 단계 동안 고정을 푼다. 자리 잡음이 풀리면 고정도 푼다.
+/// 균형(#103): 블록마다 자기와 그 위에 쌓인 블록 전체의 무게중심을 구한다. 받침 윗면(토대 위면 토대) 밖이면
+/// 그 블록과 위의 블록 전부의 고정을 풀고 자리 잡지 않는다. 계단처럼 기운 탑이 고정된 채 버티지 않고 물리로 넘어간다.
 /// 층에 혼자인 블록도 착지 충격으로 생긴 가로 속도를 없애고 그 자리에 자리 잡는다(놓인 자리 그대로).
 ///
 /// 혼자 자리 잡은 블록(#83): 나중에 같은 층에 자리 잡은 블록이 생겼는데 맞닿아 있지 않으면 자리 잡음을 풀고 그 쪽으로 미끄러진다.
@@ -50,6 +52,10 @@ public class CenterPull
     readonly HashSet<Piece> stackSet = new HashSet<Piece>();
     readonly List<Piece> pinned = new List<Piece>();      // 묶음 위에 얹혔지만 묶음 밖 블록에도 걸쳐 있어 제자리에 붙잡을 블록 (#64)
     readonly List<(Piece piece, float vx)> carries = new List<(Piece, float)>(); // 이번 단계에 얹힌 블록에 그대로 줄 가로 속도
+    readonly List<Piece> byHeight = new List<Piece>();                              // 균형 계산용: 높은 블록부터
+    readonly Dictionary<Piece, float> loadMass = new Dictionary<Piece, float>();    // 블록 + 위에 쌓인 블록의 질량 (걸친 블록은 받침 수로 나눔)
+    readonly Dictionary<Piece, float> loadMoment = new Dictionary<Piece, float>();  // 위 질량 × x 의 합
+    readonly HashSet<Piece> unbalanced = new HashSet<Piece>();                      // 무게중심이 받침 밖이라 넘어가야 할 블록과 그 위 블록 전부 (#103)
 
     public CenterPull(PieceSpawner pieceSpawner, WeightSystem weightSystem)
     {
@@ -72,16 +78,25 @@ public class CenterPull
         foreach (var p in gone) Unsettle(p);
         settledAlone.RemoveWhere(p => p == null);
         BuildRiders();
+        FindUnbalanced();
         carries.Clear();
 
         foreach (var p in spawner.Pieces)
         {
             if (p == null || !p.IsReleased || p.IsMerging) continue;
 
+            if (unbalanced.Contains(p))
+            {
+                // 위에 쌓인 블록까지 합친 무게중심이 받침 밖: 고정을 풀고 자리 잡지 않아 물리로 넘어가게 둔다(#103)
+                Unsettle(p);
+                sliding.Remove(p);
+                continue;
+            }
+
             bool wasSliding = sliding.Contains(p);
             if (!wasSliding && IsStillSettled(p))
             {
-                if (HasFallen(p) || HasUnsteadySupporter(p) || IsOverhanging(p)) Unsettle(p); // 떨어졌거나 받침이 기울었거나 받침 밖으로 넘침: 물리에 맡긴다
+                if (HasFallen(p) || HasUnsteadySupporter(p)) Unsettle(p); // 떨어졌거나 받침이 기욺: 물리에 맡긴다
                 else if (HasGapToSettledNeighbor(p)) Unsettle(p); // 혼자 자리 잡았는데 떨어진 곳에 자리 잡은 이웃이 생김 (#83)
                 else
                 {
@@ -206,7 +221,7 @@ public class CenterPull
         for (int i = 1; i < stack.Count; i++)
         {
             var q = stack[i];
-            if (q.IsMerging || weights.IsOnFoundation(q)) return false;
+            if (q.IsMerging || weights.IsOnFoundation(q) || unbalanced.Contains(q)) return false; // 넘어가는 중인 블록은 옮기지 않는다 (#103)
             if (!IsUpright(q) || Mathf.Abs(q.Body.linearVelocity.y) > GameConfig.CenterPullMaxFallSpeed) return false;
         }
 
@@ -319,7 +334,7 @@ public class CenterPull
     bool TrySettle(Piece p)
     {
         if (Mathf.Abs(p.Body.linearVelocity.x) >= GameConfig.CenterPullRestSpeed) return false;
-        if (IsOverhanging(p)) return false; // 받침 밖으로 넘친 블록은 고정하지 않고 쓰러지게 둔다
+        if (unbalanced.Contains(p)) return false; // 무게중심이 받침 밖인 블록은 고정하지 않고 넘어가게 둔다 (#103)
         settledOn[p] = new List<Piece>(weights.SupportersOf(p)).ToArray();
         settledY[p] = p.Body.position.y;
         settledAlone.Remove(p);
@@ -351,25 +366,78 @@ public class CenterPull
     }
 
     /// <summary>
-    /// 중심이 지금 받쳐 주는 블록들의 윗면 밖에 있으면 true (무게중심이 받침 밖: 쓰러져야 함).
-    /// 머지로 받침이 바뀌어 걸친 자리가 줄었을 때 고정된 채 버티지 않고 쓰러지게 한다.
-    /// 토대 위이거나, 튕겨서 받침 접촉이 잠깐 끊긴 경우는 false.
+    /// 넘어가야 할 블록을 unbalanced에 모은다 (#103).
+    /// 위에서부터 블록마다 "자기 + 위에 쌓인 블록"의 질량과 무게중심을 구한다. 여러 블록에 걸친 블록은 하중처럼 받침 수로 나눠 내려보낸다.
+    /// 무게중심이 받침 윗면 범위(받침 블록 중심 ± 반폭, 토대 위면 토대 폭) 밖이면 그 블록이 받침 모서리를 축으로 넘어가야 한다.
+    /// 그 블록과 위에 쌓인 블록 전부를 넣는다. 받침 접촉이 잠깐 끊긴(튕기는) 블록은 보지 않는다.
+    /// 블록 하나만 받침 밖으로 넘친 경우(머지로 받침이 바뀜)도 여기에 걸린다.
     /// </summary>
-    bool IsOverhanging(Piece p)
+    void FindUnbalanced()
     {
-        if (weights.IsOnFoundation(p)) return false;
-        var supporters = weights.SupportersOf(p);
-        if (supporters.Count == 0) return false;
-        float lo = float.MaxValue, hi = float.MinValue;
-        foreach (var s in supporters)
+        unbalanced.Clear();
+        byHeight.Clear();
+        loadMass.Clear();
+        loadMoment.Clear();
+        foreach (var p in spawner.Pieces)
+            if (p != null && p.IsReleased && !p.IsMerging) byHeight.Add(p);
+        byHeight.Sort((a, b) => b.Body.position.y.CompareTo(a.Body.position.y));
+
+        foreach (var p in byHeight)
+        {
+            loadMass.TryGetValue(p, out float m);
+            loadMoment.TryGetValue(p, out float mx);
+            m += p.Body.mass;
+            mx += p.Body.mass * p.Body.position.x;
+            loadMass[p] = m;
+            loadMoment[p] = mx;
+
+            var supporters = weights.SupportersOf(p);
+            int count = supporters.Count + (weights.IsOnFoundation(p) ? 1 : 0);
+            if (count == 0) continue;
+            foreach (var s in supporters)
+            {
+                if (s == null) continue;
+                loadMass.TryGetValue(s, out float sm);
+                loadMoment.TryGetValue(s, out float smx);
+                loadMass[s] = sm + m / count;
+                loadMoment[s] = smx + mx / count;
+            }
+        }
+
+        foreach (var p in byHeight)
+        {
+            if (unbalanced.Contains(p)) continue;
+            if (!SupportRange(p, out float lo, out float hi)) continue;
+            float com = loadMoment[p] / loadMass[p];
+            if (com >= lo && com <= hi) continue;
+            // p와 그 위에 쌓인 블록 전부가 함께 넘어간다
+            stack.Clear();
+            stack.Add(p);
+            for (int i = 0; i < stack.Count; i++)
+            {
+                if (!unbalanced.Add(stack[i])) continue;
+                if (riders.TryGetValue(stack[i], out var list)) stack.AddRange(list);
+            }
+        }
+    }
+
+    /// <summary>p를 받치는 윗면의 x 범위. 받침 블록들은 중심 ± 반폭, 토대에 닿았으면 토대 폭까지. 받침 접촉이 없으면 false.</summary>
+    bool SupportRange(Piece p, out float lo, out float hi)
+    {
+        lo = float.MaxValue;
+        hi = float.MinValue;
+        if (weights.IsOnFoundation(p))
+        {
+            lo = GameConfig.FoundationCenterX - GameConfig.FoundationHalfWidth;
+            hi = GameConfig.FoundationCenterX + GameConfig.FoundationHalfWidth;
+        }
+        foreach (var s in weights.SupportersOf(p))
         {
             if (s == null) continue;
-            lo = Mathf.Min(lo, s.Body.position.x);
-            hi = Mathf.Max(hi, s.Body.position.x);
+            lo = Mathf.Min(lo, s.Body.position.x - PieceTiers.HalfSize);
+            hi = Mathf.Max(hi, s.Body.position.x + PieceTiers.HalfSize);
         }
-        if (lo > hi) return false;
-        float x = p.Body.position.x;
-        return x < lo - PieceTiers.HalfSize || x > hi + PieceTiers.HalfSize;
+        return lo <= hi;
     }
 
     /// <summary>
