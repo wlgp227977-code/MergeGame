@@ -22,7 +22,11 @@ public class Hud : MonoBehaviour
     RectTransform fallenBoard;
 
     // 머지 단계 한 줄 (#159): BEST HEIGHT 판 아래 가운데에 1등급 → 최종 등급을 ㅁ-ㅁ-ㅁ로 작게 보여준다
-    const float ChainIconSize = 22f;
+    // 크기는 처음 값(아이콘 22, 간격 2)에서 10% 키움 (#161)
+    const float ChainIconSize = 24.2f;
+    const float ChainSpacing = 2.2f;
+    const float ChainDashWidth = 8.8f;
+    const float ChainDashThickness = 3.3f;
     const float ChainGap = 6f; // 판 아래 간격
     RectTransform mergeChain;
 
@@ -109,7 +113,7 @@ public class Hud : MonoBehaviour
         mergeChain.anchoredPosition = new Vector2(0f, -ChainGap);
 
         var row = go.AddComponent<HorizontalLayoutGroup>();
-        row.spacing = 2f;
+        row.spacing = ChainSpacing;
         row.childAlignment = TextAnchor.MiddleCenter;
         row.childControlWidth = row.childControlHeight = false;
         row.childForceExpandWidth = row.childForceExpandHeight = false;
@@ -137,12 +141,15 @@ public class Hud : MonoBehaviour
         img.rectTransform.sizeDelta = new Vector2(ChainIconSize, ChainIconSize);
     }
 
+    /// <summary>단계 사이 '-': 글자 대신 검은 막대로 그려 작게 줄여도 굵고 또렷하다 (#161).</summary>
     void AddChainDash()
     {
-        var t = CreateText("Dash", font, 20, TextAnchor.MiddleCenter);
-        t.text = "-";
-        t.transform.SetParent(mergeChain, false);
-        t.rectTransform.sizeDelta = new Vector2(10f, ChainIconSize);
+        var go = new GameObject("Dash", typeof(RectTransform));
+        go.transform.SetParent(mergeChain, false);
+        var img = go.AddComponent<Image>();
+        img.raycastTarget = false;
+        img.color = Color.black;
+        img.rectTransform.sizeDelta = new Vector2(ChainDashWidth, ChainDashThickness);
     }
 
     /// <summary>모서리 기준으로 붙는 나무 판. 9-slice로 늘려도 모따기·외곽선 두께가 그대로다.</summary>
