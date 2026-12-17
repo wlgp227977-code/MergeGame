@@ -24,8 +24,8 @@ public class RecordsMenu : MonoBehaviour
     static readonly Vector2 BoardSize = new Vector2(640f, 460f);
     const float BoardBorderRefHeight = 80f;
     const float TitleY = 165f;
-    const float HeaderY = 105f;
-    static readonly Vector2 ListPos = new Vector2(0f, -5f);
+    const float HeaderY = 114f; // 머리글 글자가 목록 바탕(위 끝 90)에 붙지 않게 띄운다 (#143)
+    static readonly Vector2 ListPos = new Vector2(0f, -10f);
     static readonly Vector2 ListSize = new Vector2(540f, 200f);
     const float RowHeight = 40f;
     const int RowFontSize = 24;
