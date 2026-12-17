@@ -21,8 +21,18 @@ using UnityEngine;
 /// 자리 잡기(#38): 옆 블록에 닿았거나, 혼자이거나, 더 갈 수 없으면 가로로 멈춘 뒤 자리 잡은 것으로 기록한다.
 /// 기울어졌거나 흔들리거나 받침이 움직이는 중이라 지금 움직일 수 없는 블록은 자리 잡지 않고 기다린다(#52: 내려앉는 순간의 흔들림에 자리 잡으면 틈이 남음).
 /// 걸칠 수 있는 범위 끝에 막혀 옆 블록에 못 닿은 블록도 자리 잡지 않고 기다린다(#54: 받침이 덜 잡힌 순간의 좁은 범위로 자리 잡으면 틈이 남음).
-/// 자리 잡은 블록은 떨어지거나(위아래로 빠르게 움직임) 받쳐 주던 블록이 없어지기 전까지 다시 미끄러지지 않는다.
+/// 자리 잡은 블록은 떨어지거나(자리 잡은 높이에서 CenterPullSettleDrop 넘게 벗어남), 무너지는 블록에 세게 밀리거나(CenterPullHoldMaxSpeed 이상),
+/// 받쳐 주던 블록이 없어지기 전까지 다시 미끄러지지 않는다.
 /// 위층 블록이 미끄러지면 마찰로 아래 기둥이 살짝 흔들리고, 그 흔들림으로 다시 미끄러지는 되먹임을 이것으로 끊는다.
+/// 착지 충격으로 튕기기만 해서는(높이가 그대로) 자리 잡음을 풀지 않는다(#81, #84).
+///
+/// 자리 붙잡기(#81, #84): 자리 잡은 블록에 생긴 느린 가로 속도(CenterPullHoldMaxSpeed 미만: 착지 충격, 위층 블록의 마찰)는 매 단계 없앤다.
+/// 블록이 이음매에 비스듬히 떨어지며 쐐기처럼 아래 블록을 벌리거나, 착지 충격에 아래 블록이 밀리지 않게 한다.
+/// 층에 혼자인 블록도 착지 충격으로 생긴 가로 속도를 없애고 그 자리에 자리 잡는다(놓인 자리 그대로).
+///
+/// 혼자 자리 잡은 블록(#83): 나중에 같은 층에 자리 잡은 블록이 생겼는데 맞닿아 있지 않으면 자리 잡음을 풀고 그 쪽으로 미끄러진다.
+/// 무너진 뒤 먼저 내려앉은 블록이 혼자로 자리 잡아, 나중에 내려앉은 블록들과 틈을 둔 채 남지 않게 한다.
+/// 이웃이 아직 자리 잡지 않았으면(미끄러져 오는 중) 그대로 기다린다(새 블록이 붙으러 온다).
 /// </summary>
 public class CenterPull
 {
@@ -31,6 +41,9 @@ public class CenterPull
     readonly RaycastHit2D[] hits = new RaycastHit2D[8];
     readonly HashSet<Piece> sliding = new HashSet<Piece>();
     readonly Dictionary<Piece, Piece[]> settledOn = new Dictionary<Piece, Piece[]>(); // 자리 잡은 블록 → 그때 받쳐 주던 블록들
+    readonly Dictionary<Piece, float> settledY = new Dictionary<Piece, float>();      // 자리 잡은 블록 → 그때 중심 높이
+    readonly HashSet<Piece> settledAlone = new HashSet<Piece>();                      // 층에 혼자여서 자리 잡은 블록 (#83)
+    readonly HashSet<Piece> carried = new HashSet<Piece>();                           // 직전 단계에 아래 블록과 함께 옮겨진 블록
     readonly List<Piece> gone = new List<Piece>();
     readonly Dictionary<Piece, List<Piece>> riders = new Dictionary<Piece, List<Piece>>(); // 블록 → 바로 위에 얹힌 블록들 (이번 단계)
     readonly List<Piece> stack = new List<Piece>();       // 함께 움직일 블록 (맨 앞이 미끄러지는 블록)
@@ -56,23 +69,35 @@ public class CenterPull
         sliding.RemoveWhere(p => p == null);
         gone.Clear();
         foreach (var p in settledOn.Keys) if (p == null) gone.Add(p);
-        foreach (var p in gone) settledOn.Remove(p);
+        foreach (var p in gone) Unsettle(p);
+        settledAlone.RemoveWhere(p => p == null);
+        carried.RemoveWhere(p => p == null);
         BuildRiders();
         carries.Clear();
 
         foreach (var p in spawner.Pieces)
         {
             if (p == null || !p.IsReleased || p.IsMerging) continue;
+
+            bool wasSliding = sliding.Contains(p);
+            if (!wasSliding && IsStillSettled(p))
+            {
+                if (HasFallen(p) || IsPushedHard(p)) Unsettle(p); // 떨어졌거나 세게 밀림: 내려앉으면 다시 자리 잡는다
+                else if (HasGapToSettledNeighbor(p)) Unsettle(p); // 혼자 자리 잡았는데 떨어진 곳에 자리 잡은 이웃이 생김 (#83)
+                else
+                {
+                    // 이미 자리 잡음: 움직이지 않는다. 착지 충격·마찰로 생긴 느린 가로 속도는 없앤다(#81, #84).
+                    Hold(p);
+                    continue;
+                }
+            }
+
             if (Mathf.Abs(p.Body.linearVelocity.y) > GameConfig.CenterPullMaxFallSpeed)
             {
                 // 떨어지거나 튕기는 중: 내려앉으면 다시 자리 잡는다
                 sliding.Remove(p);
-                settledOn.Remove(p);
                 continue;
             }
-
-            bool wasSliding = sliding.Contains(p);
-            if (!wasSliding && IsStillSettled(p)) continue; // 이미 자리 잡음: 움직이지 않는다
 
             if (!CanMove(p, out float lo, out float hi))
             {
@@ -85,9 +110,9 @@ public class CenterPull
             var neighbor = NearestInRow(p);
             if (neighbor == null)
             {
-                // 이 층에 혼자: 놓인 자리 그대로
-                if (wasSliding) StopSliding(p);
-                TrySettle(p);
+                // 이 층에 혼자: 놓인 자리 그대로. 착지 충격으로 생긴 가로 속도도 없앤다(#81).
+                StopSliding(p);
+                if (TrySettle(p)) settledAlone.Add(p);
                 continue;
             }
 
@@ -249,6 +274,7 @@ public class CenterPull
     /// </summary>
     void ApplyCarries()
     {
+        carried.Clear();
         if (carries.Count == 0) return;
         carries.Sort((a, b) => b.piece.Body.position.y.CompareTo(a.piece.Body.position.y));
         foreach (var (piece, vx) in carries)
@@ -259,6 +285,8 @@ public class CenterPull
                 var v = stack[i].Body.linearVelocity;
                 v.x = vx;
                 stack[i].Body.linearVelocity = v;
+                if (vx != 0f) carried.Add(stack[i]);
+                else carried.Remove(stack[i]);
             }
             foreach (var r in pinned)
             {
@@ -289,11 +317,55 @@ public class CenterPull
         return best;
     }
 
-    /// <summary>가로로 멈춰 있으면 자리 잡은 것으로 기록한다. 아직 움직이는 중(머지 결과의 남은 속도 등)이면 다음 단계에 다시 본다.</summary>
-    void TrySettle(Piece p)
+    /// <summary>가로로 멈춰 있으면 자리 잡은 것으로 기록하고 true. 아직 움직이는 중(머지 결과의 남은 속도 등)이면 다음 단계에 다시 본다.</summary>
+    bool TrySettle(Piece p)
     {
-        if (Mathf.Abs(p.Body.linearVelocity.x) >= GameConfig.CenterPullRestSpeed) return;
+        if (Mathf.Abs(p.Body.linearVelocity.x) >= GameConfig.CenterPullRestSpeed) return false;
         settledOn[p] = new List<Piece>(weights.SupportersOf(p)).ToArray();
+        settledY[p] = p.Body.position.y;
+        settledAlone.Remove(p);
+        return true;
+    }
+
+    /// <summary>자리 잡음 기록을 지운다.</summary>
+    void Unsettle(Piece p)
+    {
+        settledOn.Remove(p);
+        settledY.Remove(p);
+        settledAlone.Remove(p);
+    }
+
+    /// <summary>자리 잡은 높이에서 CenterPullSettleDrop 넘게 벗어났으면 true (떨어짐). 착지 충격으로 튕기는 정도로는 false.</summary>
+    bool HasFallen(Piece p) =>
+        !settledY.TryGetValue(p, out float y) || Mathf.Abs(p.Body.position.y - y) > GameConfig.CenterPullSettleDrop;
+
+    /// <summary>
+    /// 아래 블록과 함께 옮겨지는 것이 아닌데 CenterPullHoldMaxSpeed 이상으로 옆으로 움직이면 true (무너지는 블록에 세게 밀림).
+    /// 밀려난 자리에서 다시 옆 블록 쪽으로 미끄러져 붙게 자리 잡음을 푼다.
+    /// </summary>
+    bool IsPushedHard(Piece p) =>
+        Mathf.Abs(p.Body.linearVelocity.x) >= GameConfig.CenterPullHoldMaxSpeed && !carried.Contains(p);
+
+    /// <summary>
+    /// 혼자여서 자리 잡은 블록인데, 같은 층의 가장 가까운 블록이 자리 잡았고 맞닿아 있지 않으면 true (#83).
+    /// 이웃이 아직 자리 잡지 않았으면 그 블록이 붙으러 오니 false.
+    /// </summary>
+    bool HasGapToSettledNeighbor(Piece p)
+    {
+        if (!settledAlone.Contains(p)) return false;
+        var neighbor = NearestInRow(p);
+        if (neighbor == null || !settledOn.ContainsKey(neighbor)) return false;
+        float gap = Mathf.Abs(neighbor.Body.position.x - p.Body.position.x) - PieceTiers.BlockSize;
+        return gap > GameConfig.CenterPullRejoinGap;
+    }
+
+    /// <summary>자리 잡은 블록의 느린 가로 속도(착지 충격·위층 블록 마찰)를 없앤다. 빠르게 밀리면(무너짐) 물리에 맡긴다.</summary>
+    static void Hold(Piece p)
+    {
+        var v = p.Body.linearVelocity;
+        if (v.x == 0f || Mathf.Abs(v.x) >= GameConfig.CenterPullHoldMaxSpeed) return;
+        v.x = 0f;
+        p.Body.linearVelocity = v;
     }
 
     /// <summary>미끄러지기를 멈추고 가로 속도를 없앤다 (지나쳐 떨어지거나 옆 블록을 밀지 않게).</summary>
@@ -365,7 +437,7 @@ public class CenterPull
     {
         if (!settledOn.TryGetValue(p, out var supporters)) return false;
         foreach (var s in supporters)
-            if (s == null || s.IsMerging) { settledOn.Remove(p); return false; }
+            if (s == null || s.IsMerging) { Unsettle(p); return false; }
         return true;
     }
 
