@@ -258,6 +258,75 @@ public static class MenuUi
         return slider;
     }
 
+    /// <summary>
+    /// 체크박스 토글 (#151): 단색 네모 칸 안에 막대 두 개로 체크(✓)를 그린다.
+    /// pos는 부모 가운데 기준, size는 칸 한 변. 값은 SetCheckbox로 알림 없이 맞춘다.
+    /// </summary>
+    public static Toggle CreateCheckbox(Transform parent, string name, Vector2 pos, float size,
+        Color boxColor, Color checkColor, UnityAction<bool> onChanged)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Toggle));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(size, size);
+
+        var box = go.GetComponent<Image>();
+        box.color = boxColor;
+        var outline = go.AddComponent<Outline>();
+        outline.effectColor = OutlineColor;
+        outline.effectDistance = new Vector2(2f, -2f);
+
+        // 체크: 꺾이는 점에서 짧은 막대는 왼쪽 위로, 긴 막대는 오른쪽 위로 뻗는다
+        var check = new GameObject(CheckName, typeof(RectTransform));
+        check.transform.SetParent(go.transform, false);
+        var corner = new Vector2(-0.1f, -0.2f) * size;
+        float thickness = Mathf.Max(3f, size * 0.14f);
+        CreateCheckStroke(check.transform, "Short", corner, size * 0.3f, thickness, 135f, checkColor);
+        CreateCheckStroke(check.transform, "Long", corner, size * 0.62f, thickness, 50f, checkColor);
+        check.SetActive(false);
+
+        var toggle = go.GetComponent<Toggle>();
+        toggle.targetGraphic = box;
+        toggle.graphic = null; // 체크는 막대 둘이라 직접 켜고 끈다
+        toggle.SetIsOnWithoutNotify(false);
+        var colors = toggle.colors;
+        colors.normalColor = colors.selectedColor = new Color(0.93f, 0.93f, 0.93f, 1f);
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+        toggle.colors = colors;
+        toggle.navigation = new Navigation { mode = Navigation.Mode.None };
+        toggle.onValueChanged.AddListener(on => check.SetActive(on));
+        if (onChanged != null) toggle.onValueChanged.AddListener(onChanged);
+        go.AddComponent<ButtonSfx>();
+        return toggle;
+    }
+
+    /// <summary>CreateCheckbox로 만든 토글의 값과 체크 표시를 알림 없이 맞춘다.</summary>
+    public static void SetCheckbox(Toggle toggle, bool on)
+    {
+        toggle.SetIsOnWithoutNotify(on);
+        toggle.transform.Find(CheckName).gameObject.SetActive(on);
+    }
+
+    const string CheckName = "Check";
+
+    static void CreateCheckStroke(Transform parent, string name, Vector2 corner, float length, float thickness, float angle, Color color)
+    {
+        var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        image.transform.SetParent(parent, false);
+        image.color = color;
+        image.raycastTarget = false;
+        var rt = image.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        // 두께 반만큼 꺾이는 점 뒤로 물려 두 막대가 빈틈없이 만나게 한다
+        rt.sizeDelta = new Vector2(length + thickness * 0.5f, thickness);
+        rt.pivot = new Vector2(thickness * 0.5f / rt.sizeDelta.x, 0.5f);
+        rt.anchoredPosition = corner;
+        rt.localRotation = Quaternion.Euler(0f, 0f, angle);
+    }
+
     static RectTransform CreateStretchRect(Transform parent, string name, Vector2 offsetMin, Vector2 offsetMax)
     {
         var go = new GameObject(name, typeof(RectTransform));
