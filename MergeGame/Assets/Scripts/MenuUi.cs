@@ -13,6 +13,7 @@ public static class MenuUi
     public static readonly Color TextColor = Color.white;
     public static readonly Color OutlineColor = new Color(0.05f, 0.08f, 0.18f, 0.85f);
     public static readonly Color WoodTextColor = new Color32(0x6E, 0x45, 0x24, 0xFF); // 나무 버튼 글자: 1 나무 외곽선 색
+    public static readonly Color PlankColor = new Color32(0xD9, 0xA0, 0x66, 0xFF); // 나무 판 그림(TitleButton)의 판자 바탕색 (#137)
 
     public static readonly Color StartColor = new Color32(0x3C, 0xA5, 0x5C, 0xFF);
     public static readonly Color RecordsColor = new Color32(0x3A, 0x7B, 0xD5, 0xFF);
@@ -176,6 +177,27 @@ public static class MenuUi
         image.raycastTarget = false;
         SetSliced(image, sprite, refHeight);
         return image;
+    }
+
+    /// <summary>
+    /// 글자를 많이 올리는 메뉴 판 (#137): 나무 판 그림의 테두리(틀·못)만 그리고,
+    /// 안쪽은 짙은 나무결 줄 없이 판자 바탕색 단색으로 채워 글자가 잘 보이게 한다.
+    /// </summary>
+    public static Image CreatePlainBoard(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 size, float refHeight)
+    {
+        // 바탕은 틀보다 먼저 만들어 뒤에 그린다. 틀 안쪽 절반까지만 넣어 둥근 바깥 모서리로 삐져나오지 않게 한다.
+        float scale = refHeight / sprite.rect.height;
+        var b = sprite.border * scale * 0.5f; // x 왼쪽, y 아래, z 오른쪽, w 위
+        var fill = CreateFullScreenImage(parent, name + "Fill", PlankColor);
+        fill.raycastTarget = false;
+        var rt = fill.rectTransform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size - new Vector2(b.x + b.z, b.y + b.w);
+        rt.anchoredPosition = pos + new Vector2(b.x - b.z, b.y - b.w) * 0.5f;
+
+        var frame = CreateSlicedPanel(parent, name, sprite, pos, size, refHeight);
+        frame.fillCenter = false;
+        return frame;
     }
 
     /// <summary>
