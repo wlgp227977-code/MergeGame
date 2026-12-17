@@ -40,6 +40,10 @@ using UnityEngine;
 /// 먼저 놓인 블록은 나중 블록을 따라가지 않는다(#109): 처음 자리 잡은(무너져 다시 내려앉은 게 아닌) 블록은
 /// 이웃이 자기보다 먼저 자리 잡았을 때만 다시 붙는다. 위에 블록이 얹혀 있으면 다시 붙지 않는다(기둥째 미끄러지지 않게).
 /// 한 번 자리 잡았던 블록이 위에 블록을 얹은 채 자리 잡음이 풀리면, 옆으로 미끄러지지 않고 그 자리에 다시 자리 잡는다(#109).
+///
+/// 머지(#117): 머지 결과는 새 블록으로 만들어지므로, 결과 자리 블록의 자리 잡음 기록을 그대로 이어받는다.
+/// 이어받지 않으면 아래 깔린 블록이 머지되는 순간 처음 놓인 블록처럼 옆으로 미끄러지며 위에 쌓인 블록까지 함께 옮긴다.
+/// 결과 자리 블록 위에 자리 잡았던 블록들도 받침이 결과 블록으로 바뀐 것으로 보아 자리 잡음을 유지한다.
 /// </summary>
 public class CenterPull
 {
@@ -76,6 +80,31 @@ public class CenterPull
 
     /// <summary>자리 잡은 블록인지 (테스트·디버그용).</summary>
     public bool IsSettled(Piece p) => settledOn.ContainsKey(p);
+
+    /// <summary>
+    /// 머지 직후 (MergeResolver.Replaced): 결과 블록이 결과 자리 블록(site)의 자리 잡음 기록을 이어받는다 (#117).
+    /// 다른 블록의 받침 기록에서 site를 결과 블록으로 바꾼다. 함께 지워진 블록(other)을 받침으로 둔 블록은
+    /// 다음 단계에 받침이 사라진 것으로 보아 자리 잡음이 풀린다(그 자리는 비었으므로).
+    /// </summary>
+    public void OnMerged(Piece site, Piece other, Piece merged)
+    {
+        foreach (var sup in settledOn.Values)
+            for (int i = 0; i < sup.Length; i++)
+                if (sup[i] == site) sup[i] = merged;
+
+        if (settleOrder.TryGetValue(site, out int order)) settleOrder[merged] = order;
+        if (everSettled.Contains(site)) everSettled.Add(merged);
+        if (resettled.Contains(site)) resettled.Add(merged);
+        if (!settledOn.TryGetValue(site, out var supporters)) return;
+
+        var kept = new List<Piece>(supporters.Length);
+        foreach (var s in supporters)
+            if (s != other) kept.Add(s); // 위아래 머지에서 지워진 블록은 받침이 아니다
+        settledOn[merged] = kept.ToArray();
+        settledY[merged] = settledY[site];
+        if (settledAlone.Contains(site)) settledAlone.Add(merged);
+        Lock(merged);
+    }
 
     /// <summary>하중 계산 직후(받침·얹힘 정보가 정해진 뒤) 물리 단계마다 호출한다.</summary>
     public void Tick(float dt)

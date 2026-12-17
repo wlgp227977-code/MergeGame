@@ -13,6 +13,12 @@ public class MergeResolver
     /// <summary>머지 직후 (만들어진 등급, 위치). 점수가 구독한다.</summary>
     public event Action<int, Vector2> Merged;
 
+    /// <summary>
+    /// 머지로 블록이 바뀐 직후 (결과 자리 블록, 함께 지워진 블록, 결과 블록). 지워진 블록은 이번 프레임 끝까지 남아 있다.
+    /// 블록 정렬(CenterPull)이 결과 블록에 자리 잡음 기록을 넘겨준다 (#117).
+    /// </summary>
+    public event Action<Piece, Piece, Piece> Replaced;
+
     public MergeResolver(GameManager owner, PieceSpawner pieceSpawner)
     {
         game = owner;
@@ -61,6 +67,7 @@ public class MergeResolver
 
         var merged = spawner.Spawn(nextTier, position, rotation);
         merged.Body.linearVelocity = velocity;
+        Replaced?.Invoke(site, site == a ? b : a, merged);
         Sfx.Play(Sfx.Sound.Merge); // 머지 효과음 (#91)
 
         Merged?.Invoke(nextTier, position);
