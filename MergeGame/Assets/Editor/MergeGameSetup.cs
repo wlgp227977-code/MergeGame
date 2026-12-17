@@ -37,6 +37,8 @@ public static class MergeGameSetup
     const string ScenePath = SceneDir + "/MergeGame.unity";
     const string TitleScenePath = SceneDir + "/Title.unity"; // 시작화면 (#76)
     const string TemplateScenePath = SceneDir + "/SampleScene.unity";
+    const string TitleBgmPath = "Assets/Audio/BGM/City 04.ogg";                     // 시작화면 배경음악 (#87)
+    const string GameBgmPath = "Assets/Audio/BGM/CHIPTUNE_Loop_Minstrel_Dance.wav"; // 게임화면 배경음악 (#87)
 
     [MenuItem("MergeGame/Setup Scene & Prefabs")]
     public static void Setup()
@@ -71,6 +73,7 @@ public static class MergeGameSetup
         ImportArt(UIBoardArtPath, 1024, new Vector2(0.5f, 0.5f), Vector4.one * UIBoardBorder);
         ImportArt(ParchmentArtPath, 1024, new Vector2(0.5f, 0.5f), ParchmentBorder);
         ImportTitleArt();
+        ImportBgm();
         AssetDatabase.SaveAssets();
 
         CreateScene();
@@ -99,10 +102,39 @@ public static class MergeGameSetup
         }
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         ImportTitleArt();
+        ImportBgm();
         AssetDatabase.SaveAssets();
         CreateTitleScene();
         AssetDatabase.SaveAssets();
         Debug.Log("MergeGame title scene setup complete: " + TitleScenePath);
+    }
+
+    /// <summary>
+    /// 배경음악 (#87)만 임포트 설정을 맞추고 시작화면·게임 씬에 연결한다.
+    /// 전체 셋업처럼 프리팹·자재 데이터를 새로 만들지 않는다.
+    /// </summary>
+    [MenuItem("MergeGame/Setup BGM")]
+    public static void SetupBgm()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("MergeGame setup: Play 모드에서는 실행할 수 없습니다.");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        ImportBgm();
+        AssetDatabase.SaveAssets();
+
+        foreach (var (scenePath, clipPath) in new[] { (TitleScenePath, TitleBgmPath), (ScenePath, GameBgmPath) })
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null) continue;
+            var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            AttachBgm(clipPath);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("MergeGame BGM setup complete");
     }
 
     /// <summary>
@@ -504,6 +536,7 @@ public static class MergeGameSetup
         foreach (var root in scene.GetRootGameObjects())
             if (root.name == "Container" || root.name == "Foundation") Object.DestroyImmediate(root);
         PrefabUtility.InstantiatePrefab(foundationPrefab, scene);
+        AttachBgm(GameBgmPath);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -541,10 +574,45 @@ public static class MergeGameSetup
         so.FindProperty("logoSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleLogoArtPath);
         so.FindProperty("buttonSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleButtonArtPath);
         so.ApplyModifiedPropertiesWithoutUndo();
+        AttachBgm(TitleBgmPath);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, TitleScenePath);
         UpdateBuildScenes();
+    }
+
+    // ---------- 배경음악 (#87) ----------
+
+    /// <summary>
+    /// 배경음악 임포트 설정: 긴 곡을 통째로 풀어 메모리에 올리지 않도록 스트리밍으로 읽는다.
+    /// </summary>
+    static void ImportBgm()
+    {
+        foreach (var path in new[] { TitleBgmPath, GameBgmPath })
+        {
+            if (!(AssetImporter.GetAtPath(path) is AudioImporter importer))
+            {
+                Debug.LogWarning("MergeGame setup: 배경음악이 없습니다 " + path);
+                continue;
+            }
+            var settings = importer.defaultSampleSettings;
+            if (settings.loadType == AudioClipLoadType.Streaming && settings.compressionFormat == AudioCompressionFormat.Vorbis) continue;
+            settings.loadType = AudioClipLoadType.Streaming;
+            settings.compressionFormat = AudioCompressionFormat.Vorbis;
+            settings.quality = 0.7f;
+            importer.defaultSampleSettings = settings;
+            importer.SaveAndReimport();
+        }
+    }
+
+    /// <summary>열려 있는 씬에 "BGM" 오브젝트(BgmPlayer)를 두고 곡을 연결한다. 씬을 연 뒤에 불러야 한다.</summary>
+    static void AttachBgm(string clipPath)
+    {
+        var player = Object.FindFirstObjectByType<BgmPlayer>();
+        if (player == null) player = new GameObject("BGM").AddComponent<BgmPlayer>();
+        var so = new SerializedObject(player);
+        so.FindProperty("clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>빌드 순서: 0번 시작화면, 1번 게임 씬. 있는 씬만 넣고 다른 씬은 그 뒤에 둔다.</summary>
