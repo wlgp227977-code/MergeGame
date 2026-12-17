@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 public class TitleScreen : MonoBehaviour
 {
     public const string GameSceneName = "MergeGame";
+    public const string TitleSceneName = "Title";
 
     static readonly Color BackgroundColor = new Color32(0x1E, 0x2A, 0x44, 0xFF);
     static readonly Color SubtitleColor = new Color32(0xFF, 0xD1, 0x4A, 0xFF);
