@@ -32,7 +32,7 @@ public class LoadDebugView : MonoBehaviour
         if (!Visible || spawner == null || cam == null || (game != null && game.IsPaused)) return;
         style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 14, fontStyle = FontStyle.Bold };
 
-        GUI.Label(new Rect(10, Screen.height - 30, 400, 24), "LOAD DEBUG (F1)  하중 / 지지 한계", style);
+        GUI.Label(new Rect(10, Screen.height - 30, 400, 24), "LOAD / SUPPORT LIMIT", style);
         foreach (var p in spawner.Pieces)
         {
             if (p == null || !p.IsReleased) continue;
