@@ -77,20 +77,21 @@ Unity에서 Windows용으로 빌드한 뒤 `MergeGame.exe`를 실행합니다. (
 ### Unity에서 열기
 
 - **Unity 6.3 LTS (6000.3.26f1)**, URP 2D
-- Unity Hub에서 이 폴더를 열고 `Assets/Scenes/Title` 씬에서 Play
+- Unity Hub에서 `MergeGame/` 폴더(Unity 프로젝트)를 열고 `Assets/Scenes/Title` 씬에서 Play
   - `Title` (빌드 0번): 시작화면
   - `MergeGame`: 게임 플레이 화면
 
 ## 프로젝트 구조
 
 ```
-Assets/
-  Scripts/     게임 코드
-  Data/        자재 등급 데이터 (MaterialTable ScriptableObject)
-  Scenes/      Title, MergeGame
-  Audio/       BGM, SFX
-ArtSource/     블록·UI 원본 SVG
-docs/          기획·가이드 문서
+MergeGame/         Unity 프로젝트
+  Assets/
+    Scripts/       게임 코드
+    Data/          자재 등급 데이터 (MaterialTable ScriptableObject)
+    Scenes/        Title, MergeGame
+    Audio/         BGM, SFX
+  ArtSource/       블록·UI 원본 SVG
+  docs/            기획·가이드 문서
 ```
 
 ### 주요 스크립트
@@ -112,10 +113,10 @@ docs/          기획·가이드 문서
 
 ## 문서
 
-- [기획서](docs/game-design.md)
-- [아트 스타일 가이드](docs/art-style-guide.md) · [에셋 가이드](docs/asset-guide.md)
-- [사운드 스타일 가이드](docs/sound-style-guide.md)
-- [플레이테스트 노트](docs/playtest-notes.md)
+- [기획서](MergeGame/docs/game-design.md)
+- [아트 스타일 가이드](MergeGame/docs/art-style-guide.md) · [에셋 가이드](MergeGame/docs/asset-guide.md)
+- [사운드 스타일 가이드](MergeGame/docs/sound-style-guide.md)
+- [플레이테스트 노트](MergeGame/docs/playtest-notes.md)
 
 ## 개발 환경
 
