@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Options 팝업 (#95): 시작화면·ESC 메뉴의 OPTIONS 버튼이 새 씬 없이 띄운다.
-/// 배경음악·효과음 전체 볼륨 슬라이더를 두고, 움직이는 동안 바로 들려준다.
+/// 배경음악·효과음 전체 볼륨 슬라이더와 전체 뮤트 토글(#149)을 두고, 바꾸는 동안 바로 들려준다.
 /// 판 우측 하단의 SAVE는 바꾼 값을 저장하고 닫고, CANCEL(또는 ESC)은 바꾼 값을 되돌리고 닫는다.
 /// </summary>
 public class OptionsMenu : MonoBehaviour
@@ -25,12 +25,15 @@ public class OptionsMenu : MonoBehaviour
     static readonly Vector2 BoardSize = new Vector2(600f, 400f);
     const float BoardBorderRefHeight = 80f;
     const float TitleY = 140f;
-    const float BgmRowY = 50f;
-    const float SfxRowY = -30f;
+    const float BgmRowY = 60f;
+    const float SfxRowY = 0f;
+    const float MuteRowY = -60f;
     const float LabelX = -165f;
     const float SliderX = 45f;
     const float ValueX = 225f;
     static readonly Vector2 SliderSize = new Vector2(240f, 18f);
+    static readonly Vector2 MuteButtonSize = new Vector2(110f, 44f);
+    const int MuteFontSize = 22;
     static readonly Vector2 ActionButtonSize = new Vector2(150f, 52f);
     const float ActionButtonGap = 12f;
     const float ActionButtonMargin = 40f; // 판 오른쪽·아래 끝에서 떨어진 거리
@@ -41,6 +44,7 @@ public class OptionsMenu : MonoBehaviour
     Slider sfxSlider;
     Text bgmValue;
     Text sfxValue;
+    Text muteLabel;
     Action onClosed;
 
     public bool IsOpen => root != null && root.activeSelf;
@@ -84,6 +88,7 @@ public class OptionsMenu : MonoBehaviour
         sfxSlider = CreateRow("Sfx", "SOUND FX", SfxRowY, textColor, v => { VolumeSettings.Sfx = v; RefreshValues(); }, out sfxValue);
         // 효과음은 손을 뗄 때 한 번 들려줘 크기를 가늠하게 한다
         AddReleaseSound(sfxSlider.gameObject);
+        CreateMuteRow(buttonSprite, textColor);
 
         // 판 우측 하단: [SAVE] [CANCEL]
         float right = BoardPos.x + BoardSize.x * 0.5f - ActionButtonMargin;
@@ -109,6 +114,30 @@ public class OptionsMenu : MonoBehaviour
         valueText.alignment = TextAnchor.MiddleRight;
         valueText.GetComponent<Outline>().enabled = false;
         return slider;
+    }
+
+    // MUTE ALL [ON/OFF]: 토글 버튼은 슬라이더 왼쪽 끝에 맞춰 둔다
+    void CreateMuteRow(Sprite sprite, Color textColor)
+    {
+        var labelText = MenuUi.CreateText(root.transform, "MuteLabel", "MUTE ALL", 28, textColor, new Vector2(LabelX, MuteRowY), new Vector2(170f, 40f));
+        labelText.alignment = TextAnchor.MiddleLeft;
+        labelText.GetComponent<Outline>().enabled = false;
+
+        var pos = new Vector2(SliderX - SliderSize.x * 0.5f + MuteButtonSize.x * 0.5f, MuteRowY);
+        Button button = sprite != null
+            ? MenuUi.CreateSpriteButton(root.transform, "MuteButton", "OFF", sprite, MuteButtonSize, MuteFontSize, pos.y, ToggleMute)
+            : MenuUi.CreateButton(root.transform, "MuteButton", "OFF", MenuUi.OptionsColor, pos.y, ToggleMute);
+        var rt = (RectTransform)button.transform;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = MuteButtonSize;
+        muteLabel = button.GetComponentInChildren<Text>();
+        if (sprite == null) muteLabel.fontSize = MuteFontSize;
+    }
+
+    void ToggleMute()
+    {
+        VolumeSettings.Muted = !VolumeSettings.Muted;
+        RefreshValues();
     }
 
     void CreateActionButton(string name, string label, Sprite sprite, Color color, Vector2 pos, UnityEngine.Events.UnityAction onClick)
@@ -167,6 +196,7 @@ public class OptionsMenu : MonoBehaviour
     {
         bgmValue.text = Mathf.RoundToInt(VolumeSettings.Bgm * 100f).ToString();
         sfxValue.text = Mathf.RoundToInt(VolumeSettings.Sfx * 100f).ToString();
+        muteLabel.text = VolumeSettings.Muted ? "ON" : "OFF";
     }
 
     void OnDestroy()

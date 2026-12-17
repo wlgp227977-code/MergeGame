@@ -54,7 +54,7 @@ public class Sfx : MonoBehaviour
     {
         if (instance == null) return;
         var clip = instance.Get(sound);
-        if (clip != null) instance.source.PlayOneShot(clip, instance.volume * VolumeSettings.Sfx); // Options 효과음 볼륨(#95)
+        if (clip != null) instance.source.PlayOneShot(clip, instance.volume * VolumeSettings.SfxOutput); // Options 효과음 볼륨(#95), 전체 뮤트(#149)면 0
     }
 
     AudioClip Get(Sound sound) => sound switch
