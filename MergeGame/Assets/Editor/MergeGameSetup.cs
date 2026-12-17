@@ -639,14 +639,32 @@ public static class MergeGameSetup
         }
     }
 
-    /// <summary>열려 있는 씬에 "BGM" 오브젝트(BgmPlayer)를 두고 곡을 연결한다. 씬을 연 뒤에 불러야 한다.</summary>
+    /// <summary>
+    /// 열려 있는 씬에 "BGM" 오브젝트(BgmPlayer)를 두고 곡을 연결한다. 씬을 연 뒤에 불러야 한다.
+    /// 소리를 들으려면 씬에 AudioListener가 하나 있어야 하므로 카메라에 붙여 둔다 (#93).
+    /// </summary>
     static void AttachBgm(string clipPath)
     {
+        EnsureAudioListener();
         var player = Object.FindFirstObjectByType<BgmPlayer>();
         if (player == null) player = new GameObject("BGM").AddComponent<BgmPlayer>();
         var so = new SerializedObject(player);
         so.FindProperty("clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>열려 있는 씬에 AudioListener가 없으면 카메라에 하나 붙인다 (#93). 여러 개면 카메라 것 하나만 남긴다.</summary>
+    static void EnsureAudioListener()
+    {
+        var cam = Object.FindFirstObjectByType<Camera>();
+        if (cam == null)
+        {
+            Debug.LogWarning("MergeGame setup: 카메라가 없어 AudioListener를 붙이지 못했습니다.");
+            return;
+        }
+        if (cam.GetComponent<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
+        foreach (var listener in Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            if (listener.gameObject != cam.gameObject) Object.DestroyImmediate(listener);
     }
 
     /// <summary>열려 있는 씬에 "SFX" 오브젝트(Sfx)를 두고 효과음을 연결한다. 씬을 연 뒤에 불러야 한다.</summary>
