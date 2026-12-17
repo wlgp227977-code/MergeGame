@@ -37,6 +37,8 @@
 | ESC | 일시정지 메뉴 (RESUME · RECORDS · OPTIONS · MAIN MENU · EXIT) |
 | F1 | (디버그) 블록별 받은 하중 / 지지 한계 표시 |
 
+게임 화면 오른쪽 위 **KEYS** 버튼을 누르면 이 키 목록을 게임 안에서 볼 수 있습니다 (보는 동안 게임이 멈추고, CLOSE나 ESC로 닫음).
+
 ## 게임 규칙
 
 ### 자재 등급
@@ -114,7 +116,7 @@ MergeGame/         Unity 프로젝트
 | `HeightSystem` / `HeightRecords` / `BestHeightLine` | 높이 측정, 기록 저장, 최고 높이 점선 |
 | `GameOverWatcher` | 떨어진 무게 합으로 게임 오버 판정 |
 | `CameraFollow` / `SkyBackground` | 카메라 이동, 높이에 따른 하늘 배경 |
-| `Hud`, `TitleScreen`, `PauseMenu`, `OptionsMenu`, `RecordsMenu` | UI |
+| `Hud`, `TitleScreen`, `PauseMenu`, `OptionsMenu`, `RecordsMenu`, `KeysMenu` | UI |
 | `BgmPlayer` / `Sfx` / `VolumeSettings` | 배경음악, 효과음, 볼륨 저장 |
 
 ## 문서

@@ -34,8 +34,8 @@ public class GameManager : MonoBehaviour
     public State CurrentState { get; private set; } = State.Playing;
     /// <summary>진행 중이고 ESC 메뉴(#78)가 닫혀 있을 때만 true. 블록 투하·머지·높이 갱신은 이 값을 본다.</summary>
     public bool IsPlaying => CurrentState == State.Playing && !IsPaused;
-    /// <summary>ESC 메뉴(#78)가 열려 있는 동안 true. 시간(Time.timeScale)도 멈춘다.</summary>
-    public bool IsPaused { get; private set; }
+    /// <summary>ESC 메뉴(#78)나 KEYS 팝업(#133)이 열려 있는 동안 true. 시간(Time.timeScale)도 멈춘다.</summary>
+    public bool IsPaused => menuOpen || keysOpen;
     public IReadOnlyList<Piece> Pieces => spawner.Pieces;
     public Dropper Dropper { get; private set; }
     public MergeResolver Merger { get; private set; }
@@ -49,6 +49,9 @@ public class GameManager : MonoBehaviour
     PieceSpawner spawner;
     GameOverWatcher gameOverWatcher;
     PauseMenu pauseMenu;
+    KeysMenu keysMenu;
+    bool menuOpen;
+    bool keysOpen;
 
     void Awake()
     {
@@ -89,6 +92,14 @@ public class GameManager : MonoBehaviour
 
         pauseMenu = new GameObject("PauseMenu").AddComponent<PauseMenu>();
         pauseMenu.Init(() => SetPaused(false), menuButtonSprite);
+
+        // KEYS 버튼·키 설정 팝업 (#133): 팝업이 떠 있는 동안 ESC 메뉴처럼 게임을 멈춘다
+        keysMenu = new GameObject("KeysMenu").AddComponent<KeysMenu>();
+        keysMenu.Init(menuButtonSprite, open =>
+        {
+            keysOpen = open;
+            ApplyTimeScale();
+        });
     }
 
     void OnDestroy()
@@ -107,9 +118,15 @@ public class GameManager : MonoBehaviour
     {
         if (input.Pause.WasPressedThisFrame())
         {
+            // KEYS 팝업(#133)이 떠 있으면 ESC는 그것만 닫는다
+            if (keysMenu.IsOpen)
+            {
+                keysMenu.Close();
+                return;
+            }
             // Options(#95)·RECORDS(#105) 팝업이 떠 있으면 ESC는 그것만 닫고 ESC 메뉴로 돌아간다
             if (IsPaused && pauseMenu.ClosePopup()) return;
-            SetPaused(!IsPaused);
+            SetPaused(!menuOpen);
             return;
         }
 
@@ -137,10 +154,12 @@ public class GameManager : MonoBehaviour
     /// <summary>ESC 메뉴(#78)를 열거나 닫고 시간을 멈추거나 다시 흐르게 한다. 게임오버 중에도 열 수 있다.</summary>
     public void SetPaused(bool paused)
     {
-        IsPaused = paused;
-        Time.timeScale = paused ? 0f : 1f;
+        menuOpen = paused;
+        ApplyTimeScale();
         pauseMenu.Show(paused);
     }
+
+    void ApplyTimeScale() => Time.timeScale = IsPaused ? 0f : 1f;
 
     public void Restart()
     {

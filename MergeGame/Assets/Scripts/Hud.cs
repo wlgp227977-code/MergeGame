@@ -60,14 +60,7 @@ public class Hud : MonoBehaviour
         nextLabel.text = "NEXT";
         nextLabel.rectTransform.sizeDelta = new Vector2(200f, 40f);
 
-        // 재시작 키 안내 (#113, #115): FALLEN 나무판(위에서 10~84) 바로 아래, 글자 오른쪽 끝을 FALLEN 글자와 맞춘다.
-        // Overlay 캔버스라 카메라가 움직여도 화면에 붙어 있다
-        var restartHint = CreateText("RestartHint", font, 20, TextAnchor.UpperRight);
-        rt = restartHint.rectTransform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
-        rt.anchoredPosition = new Vector2(-30f, -92f);
-        rt.sizeDelta = new Vector2(300f, 30f);
-        restartHint.text = "R  RESTART";
+        // FALLEN 나무판 바로 아래에는 KEYS 버튼(#133, KeysMenu)이 놓인다 (예전 'R  RESTART' 안내 자리)
 
         gameOverText = CreateText("GameOver", font, 56, TextAnchor.MiddleCenter);
         rt = gameOverText.rectTransform;

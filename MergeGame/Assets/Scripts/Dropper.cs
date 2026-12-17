@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// 드롭: 마우스 x를 따라 대기 조각을 움직이고, 클릭(또는 E키, #131)하면 떨어뜨린다. 다음 조각 미리보기를 관리한다.
@@ -81,8 +83,16 @@ public class Dropper : MonoBehaviour
         if (Current == null) return;
         Current.transform.position = new Vector2(x, DropY);
 
-        if (input.Drop.WasPressedThisFrame())
+        if (input.Drop.WasPressedThisFrame() && !ClickedUi())
             DropAt(Current.transform.position.x);
+    }
+
+    /// <summary>이번 프레임 마우스 클릭이 KEYS 버튼(#133) 같은 UI 위에서 눌렸는지. E키 투하는 막지 않는다.</summary>
+    static bool ClickedUi()
+    {
+        var mouse = Mouse.current;
+        if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return false;
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 
     /// <summary>대기 조각을 지정한 x에서 떨어뜨린다. 쿨다운 중이거나 게임오버면 무시.</summary>
