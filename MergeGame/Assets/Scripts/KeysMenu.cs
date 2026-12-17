@@ -43,10 +43,10 @@ public class KeysMenu : MonoBehaviour
 
     static readonly (string key, string action)[] Keys =
     {
-        ("MOUSE LEFT / RIGHT", "Aim"),
+        ("MOUSE HORIZONTAL", "Aim"),
         ("LEFT CLICK / E", "Drop block"),
         ("UP / DOWN", "Move camera"),
-        ("MOUSE UP / DOWN", "Move camera"),
+        ("MOUSE VERTICAL", "Move camera"),
         ("SPACE", "Reset camera"),
         ("R", "Restart"),
         ("ESC", "Menu"),
@@ -81,7 +81,7 @@ public class KeysMenu : MonoBehaviour
         // 덮개가 클릭을 받아 뒤의 게임으로 넘어가지 않게 한다
         MenuUi.CreateFullScreenImage(root.transform, "Dim", DimColor);
 
-        if (art) MenuUi.CreateSlicedPanel(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
+        if (art) MenuUi.CreatePlainBoard(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
         else
         {
             var board = MenuUi.CreateFullScreenImage(root.transform, "Board", PlainBoardColor);

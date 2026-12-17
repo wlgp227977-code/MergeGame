@@ -58,8 +58,8 @@ public class PauseMenu : MonoBehaviour
 
         if (buttonSprite != null)
         {
-            // 판도 버튼과 같은 나무 판자 그림을 늘려 쓴다
-            MenuUi.CreateSlicedPanel(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
+            // 판도 버튼과 같은 나무 판자 그림을 늘려 쓴다. 안쪽 나무결은 빼고 단색으로 (#137)
+            MenuUi.CreatePlainBoard(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
 
             var title = MenuUi.CreateText(root.transform, "Title", "PAUSED", 60, TitleColor, new Vector2(0f, ArtTitleY), new Vector2(800f, 90f));
             title.GetComponent<Outline>().effectColor = MenuUi.WoodTextColor;
