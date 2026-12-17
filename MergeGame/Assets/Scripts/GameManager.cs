@@ -107,6 +107,8 @@ public class GameManager : MonoBehaviour
     {
         if (input.Pause.WasPressedThisFrame())
         {
+            // Options 팝업(#95)이 떠 있으면 ESC는 그것만 취소하고 ESC 메뉴로 돌아간다
+            if (IsPaused && pauseMenu.CloseOptions()) return;
             SetPaused(!IsPaused);
             return;
         }

@@ -15,17 +15,28 @@ public class BgmPlayer : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] float volume = 0.5f;
 
+    AudioSource source;
+
     void Awake()
     {
         if (clip == null) return;
 
-        var source = GetComponent<AudioSource>();
+        source = GetComponent<AudioSource>();
         source.clip = clip;
-        source.volume = volume;
+        ApplyVolume();
         source.loop = true;
         source.playOnAwake = false;
         source.spatialBlend = 0f; // 카메라 위치와 상관없이 같은 크기로 들리게 한다
         source.ignoreListenerPause = true;
         source.Play();
+        VolumeSettings.Changed += ApplyVolume;
+    }
+
+    void OnDestroy() => VolumeSettings.Changed -= ApplyVolume;
+
+    // Options의 배경음악 볼륨(#95)을 곱한다. 슬라이더를 움직이는 동안 바로 들린다.
+    void ApplyVolume()
+    {
+        if (source != null) source.volume = volume * VolumeSettings.Bgm;
     }
 }

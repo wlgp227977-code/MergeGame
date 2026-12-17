@@ -54,7 +54,7 @@ public class TitleScreen : MonoBehaviour
             float step = ArtButtonSize.y + ArtButtonGap;
             CreateArtButton("GameStartButton", "GAME START", ArtButtonTopY, OnGameStart);
             CreateArtButton("RecordsButton", "RECORDS", ArtButtonTopY - step, null);
-            CreateArtButton("OptionsButton", "OPTIONS", ArtButtonTopY - step * 2f, null);
+            CreateArtButton("OptionsButton", "OPTIONS", ArtButtonTopY - step * 2f, OpenOptions);
             CreateArtButton("ExitButton", "EXIT", ArtButtonTopY - step * 3f, MenuUi.QuitGame);
         }
         else
@@ -62,7 +62,7 @@ public class TitleScreen : MonoBehaviour
             const float step = MenuUi.ButtonHeight + MenuUi.ButtonGap;
             MenuUi.CreateButton(transform, "GameStartButton", "GAME START", MenuUi.StartColor, 0f, OnGameStart);
             MenuUi.CreateButton(transform, "RecordsButton", "RECORDS", MenuUi.RecordsColor, -step, null);
-            MenuUi.CreateButton(transform, "OptionsButton", "OPTIONS", MenuUi.OptionsColor, -step * 2f, null);
+            MenuUi.CreateButton(transform, "OptionsButton", "OPTIONS", MenuUi.OptionsColor, -step * 2f, OpenOptions);
             MenuUi.CreateButton(transform, "ExitButton", "EXIT", MenuUi.ExitColor, -step * 3f, MenuUi.QuitGame);
         }
     }
@@ -70,6 +70,19 @@ public class TitleScreen : MonoBehaviour
     void CreateArtButton(string name, string label, float y, UnityEngine.Events.UnityAction onClick)
     {
         MenuUi.CreateSpriteButton(transform, name, label, buttonSprite, ArtButtonSize, ArtButtonFontSize, y, onClick);
+    }
+
+    // OPTIONS 버튼이 띄우는 팝업 (#95). 처음 누를 때 만든다.
+    OptionsMenu options;
+
+    void OpenOptions()
+    {
+        if (options == null)
+        {
+            options = new GameObject("OptionsMenu").AddComponent<OptionsMenu>();
+            options.Init(buttonSprite);
+        }
+        options.Open();
     }
 
     void OnGameStart()
