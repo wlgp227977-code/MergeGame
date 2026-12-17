@@ -128,6 +128,7 @@ public class GameManager : MonoBehaviour
     {
         CurrentState = State.GameOver;
         hud.ShowGameOver(true);
+        Sfx.Play(Sfx.Sound.GameOver);
         Height.SaveBest();
     }
 

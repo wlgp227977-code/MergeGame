@@ -1,0 +1,64 @@
+using UnityEngine;
+
+/// <summary>
+/// 효과음 (#89): 버튼 hover·click, 블록 drop, 게임오버를 한 AudioSource로 겹쳐 재생한다.
+/// 곡은 셋업(MergeGame > Setup SFX)이 시작화면·게임 씬의 "SFX" 오브젝트에 연결한다.
+/// 씬을 넘어가도 살아 있어 GAME START를 누른 소리가 씬 전환에 끊기지 않는다. 먼저 생긴 하나만 남긴다.
+/// </summary>
+[RequireComponent(typeof(AudioSource))]
+public class Sfx : MonoBehaviour
+{
+    public enum Sound { Hover, Click, Drop, GameOver }
+
+    [SerializeField] AudioClip hover;
+    [SerializeField] AudioClip click;
+    [SerializeField] AudioClip drop;
+    [SerializeField] AudioClip gameOver;
+
+    [Tooltip("효과음 음량")]
+    [Range(0f, 1f)]
+    [SerializeField] float volume = 0.8f;
+
+    static Sfx instance;
+    AudioSource source;
+
+    void Awake()
+    {
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        instance = this;
+        transform.SetParent(null);
+        DontDestroyOnLoad(gameObject);
+
+        source = GetComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = false;
+        source.spatialBlend = 0f; // 카메라 위치와 상관없이 같은 크기로 들리게 한다
+        source.ignoreListenerPause = true;
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) instance = null;
+    }
+
+    /// <summary>효과음을 한 번 재생한다. 씬에 Sfx가 없거나 곡이 비어 있으면 아무것도 하지 않는다.</summary>
+    public static void Play(Sound sound)
+    {
+        if (instance == null) return;
+        var clip = instance.Get(sound);
+        if (clip != null) instance.source.PlayOneShot(clip, instance.volume);
+    }
+
+    AudioClip Get(Sound sound) => sound switch
+    {
+        Sound.Hover => hover,
+        Sound.Click => click,
+        Sound.Drop => drop,
+        Sound.GameOver => gameOver,
+        _ => null,
+    };
+}

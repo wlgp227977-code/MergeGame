@@ -60,8 +60,22 @@ public class Piece : MonoBehaviour
         Collider = GetComponent<BoxCollider2D>();
         Body.mass = data.weight;
 
-        if (released) Release();
+        if (released)
+        {
+            Release();
+            awaitingLanding = false; // 머지로 생긴 블록은 떨어진 게 아니므로 drop 소리를 내지 않는다
+        }
         else Body.simulated = false;
+    }
+
+    /// <summary>Dropper가 놓아 준 뒤 아직 아무것에도 닿지 않았다. 처음 닿을 때 drop 효과음(#89)을 낸다.</summary>
+    bool awaitingLanding;
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (!awaitingLanding) return;
+        awaitingLanding = false;
+        Sfx.Play(Sfx.Sound.Drop);
     }
 
     /// <summary>균열 단계를 바꾸고 표시를 갱신한다 (docs/game-design.md 6장: 단계마다 외형 변경).</summary>
@@ -80,6 +94,7 @@ public class Piece : MonoBehaviour
     public void Release()
     {
         IsReleased = true;
+        awaitingLanding = true;
         Body.simulated = true;
         Body.bodyType = RigidbodyType2D.Dynamic;
     }
