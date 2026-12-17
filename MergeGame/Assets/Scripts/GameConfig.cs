@@ -54,7 +54,7 @@ public static class GameConfig
     public static readonly Vector2 NextPreviewPos = new Vector2(FoundationHalfWidth + 1.6f, 2.6f);
 
     // 게임 오버: 토대 아래로 떨어진 블록 무게 합이 이 값 이상이면 끝 (docs/game-design.md 2장)
-    public const float FallenWeightLimit = 50f;
+    public const float FallenWeightLimit = 30f;
 
     // 카메라 (#32): 탑 꼭대기가 화면 세로 중앙에 오도록 따라간다
     public const float CameraFollowTime = 0.3f;    // 따라가는 부드러움 (SmoothDamp 시간)

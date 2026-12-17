@@ -183,7 +183,7 @@ public class Hud : MonoBehaviour
         FitBoard(heightBoard, heightText);
     }
 
-    /// <summary>떨어진 무게 합 (예: FALLEN 12 / 50). 한계의 70% 이상이면 붉게 표시한다.</summary>
+    /// <summary>떨어진 무게 합 (예: FALLEN 12 / 30). 한계의 70% 이상이면 붉게 표시한다.</summary>
     public void SetFallen(float fallen, float limit)
     {
         fallenText.text = $"FALLEN  {fallen:0.#} / {limit:0.#}";
