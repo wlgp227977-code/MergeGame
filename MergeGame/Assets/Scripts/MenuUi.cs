@@ -64,7 +64,7 @@ public static class MenuUi
 
     public static Text CreateText(Transform parent, string name, string content, int size, Color color, Vector2 pos, Vector2 boxSize)
     {
-        var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Outline));
+        var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(RoundOutline)); // 끊기지 않는 외곽선 (#163)
         go.transform.SetParent(parent, false);
         var t = go.GetComponent<Text>();
         t.font = Font;
