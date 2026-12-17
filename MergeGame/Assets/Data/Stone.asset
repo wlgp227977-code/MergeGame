@@ -17,7 +17,7 @@ MonoBehaviour:
   weight: 2
   loadLimit: 20
   isUnlimited: 0
-  mergeResult: {fileID: 11400000, guid: cc263dd9ed6814543a8a7c75cd62843f, type: 2}
+  mergeResult: {fileID: 11400000, guid: 8c4d053e1ae184140a442c13ad597459, type: 2}
   color: {r: 0.61960787, g: 0.6392157, b: 0.65882355, a: 1}
   sprite: {fileID: 7177691890037715444, guid: 0b173f08d2fc6b6418c6cee6221608bf, type: 3}
   prefab: {fileID: 0}
