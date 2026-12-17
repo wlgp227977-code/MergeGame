@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// RECORDS 팝업 (#97): 시작화면과 ESC 메뉴(#105)의 RECORDS 버튼이 새 씬 없이 띄운다.
-/// 최고 높이 갱신 기록(HeightRecords)을 최신 것부터 위에 보여 주고, 줄마다 높이와 달성 날짜·시각을 쓴다.
-/// 판 좌측 하단 버튼으로 최고 점수 갱신 기록(ScoreRecords, #167)과 바꿔 본다. 버튼 글자는 바꿔 볼 목록 이름이다.
+/// 최고 점수 갱신 기록(ScoreRecords, #167)을 먼저(#171) 최신 것부터 위에 보여 주고, 줄마다 점수와 달성 날짜·시각을 쓴다.
+/// 판 좌측 하단 버튼으로 최고 높이 갱신 기록(HeightRecords)과 바꿔 본다. 버튼 글자는 바꿔 볼 목록 이름이다.
 /// 줄이 많으면 마우스 휠·끌기로 넘겨 본다. 판 우측 하단 CLOSE로 닫는다.
 /// </summary>
 public class RecordsMenu : MonoBehaviour
@@ -47,7 +47,7 @@ public class RecordsMenu : MonoBehaviour
     Color latestColor;
     System.Action onClosed;
 
-    // 보이는 목록 (#167): 높이 기록 / 점수 기록. 열 때마다 높이 기록부터 보여 준다
+    // 보이는 목록 (#167): 높이 기록 / 점수 기록. 열 때마다 점수 기록부터 보여 준다 (#171)
     bool showScore;
     Text title;
     Text valueHeader;
@@ -147,7 +147,7 @@ public class RecordsMenu : MonoBehaviour
     /// <summary>저장된 기록으로 목록을 다시 채우고 맨 위(최신)부터 보여 준다.</summary>
     public void Open()
     {
-        showScore = false;
+        showScore = true; // 점수 기록부터 (#171)
         root.SetActive(true);
         Refresh();
     }
