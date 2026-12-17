@@ -34,22 +34,23 @@ public class KeysMenu : MonoBehaviour
     const float FirstRowY = 128f;
     const float RowHeight = 36f;
     const int RowFontSize = 24;
-    const float ColumnGap = 20f; // 키 열 오른쪽 끝 ~ 설명 열 왼쪽 끝
-    const float ColumnSplitX = 15f; // 키 이름이 설명보다 길어 가운데보다 오른쪽에서 나눈다
+    // 두 열 모두 왼쪽 정렬 (#135): 키 열 왼쪽 끝, 설명 열 왼쪽 끝 (판 가운데 기준)
+    const float KeyColumnX = -250f;
+    const float ActionColumnX = 40f;
     static readonly Vector2 ActionButtonSize = new Vector2(150f, 52f);
     const float ActionButtonMargin = 40f;
     const int ActionFontSize = 24;
 
     static readonly (string key, string action)[] Keys =
     {
-        ("MOUSE", "AIM"),
-        ("LEFT CLICK / E", "DROP BLOCK"),
-        ("UP / DOWN", "MOVE CAMERA"),
-        ("MOUSE AT TOP / BOTTOM", "MOVE CAMERA"),
-        ("SPACE", "RESET CAMERA"),
-        ("R", "RESTART"),
-        ("ESC", "MENU"),
-        ("F1", "SHOW LOADS (DEBUG)"),
+        ("MOUSE LEFT / RIGHT", "Aim"),
+        ("LEFT CLICK / E", "Drop block"),
+        ("UP / DOWN", "Move camera"),
+        ("MOUSE UP / DOWN", "Move camera"),
+        ("SPACE", "Reset camera"),
+        ("R", "Restart"),
+        ("ESC", "Menu"),
+        ("F1", "Show loads"),
     };
 
     GameObject root;
@@ -99,8 +100,8 @@ public class KeysMenu : MonoBehaviour
         for (int i = 0; i < Keys.Length; i++)
         {
             float y = FirstRowY - RowHeight * i;
-            CreateCell("Key" + i, Keys[i].key, new Vector2(ColumnSplitX - ColumnGap * 0.5f, y), keyColor, TextAnchor.MiddleRight, new Vector2(1f, 0.5f));
-            CreateCell("Action" + i, Keys[i].action, new Vector2(ColumnSplitX + ColumnGap * 0.5f, y), actionColor, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f));
+            CreateCell("Key" + i, Keys[i].key, new Vector2(KeyColumnX, y), keyColor, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f));
+            CreateCell("Action" + i, Keys[i].action, new Vector2(ActionColumnX, y), actionColor, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f));
         }
 
         float right = BoardPos.x + BoardSize.x * 0.5f - ActionButtonMargin;
