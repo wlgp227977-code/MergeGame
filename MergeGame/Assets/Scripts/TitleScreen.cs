@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 시작화면 (#76): 배경·제목 간판·GAME START / RECORDS / OPTIONS / EXIT 버튼을 실행 중에 uGUI로 만든다.
+/// RECORDS는 기록 팝업(#97), OPTIONS는 볼륨 팝업(#95)을 띄운다.
 /// 그림(배경·간판·나무 버튼)은 셋업이 연결한다. 그림이 비어 있으면 예전처럼 단색 배경·글자 제목·색 버튼으로 그린다.
 /// </summary>
 public class TitleScreen : MonoBehaviour
@@ -53,7 +54,7 @@ public class TitleScreen : MonoBehaviour
         {
             float step = ArtButtonSize.y + ArtButtonGap;
             CreateArtButton("GameStartButton", "GAME START", ArtButtonTopY, OnGameStart);
-            CreateArtButton("RecordsButton", "RECORDS", ArtButtonTopY - step, null);
+            CreateArtButton("RecordsButton", "RECORDS", ArtButtonTopY - step, OpenRecords);
             CreateArtButton("OptionsButton", "OPTIONS", ArtButtonTopY - step * 2f, OpenOptions);
             CreateArtButton("ExitButton", "EXIT", ArtButtonTopY - step * 3f, MenuUi.QuitGame);
         }
@@ -61,7 +62,7 @@ public class TitleScreen : MonoBehaviour
         {
             const float step = MenuUi.ButtonHeight + MenuUi.ButtonGap;
             MenuUi.CreateButton(transform, "GameStartButton", "GAME START", MenuUi.StartColor, 0f, OnGameStart);
-            MenuUi.CreateButton(transform, "RecordsButton", "RECORDS", MenuUi.RecordsColor, -step, null);
+            MenuUi.CreateButton(transform, "RecordsButton", "RECORDS", MenuUi.RecordsColor, -step, OpenRecords);
             MenuUi.CreateButton(transform, "OptionsButton", "OPTIONS", MenuUi.OptionsColor, -step * 2f, OpenOptions);
             MenuUi.CreateButton(transform, "ExitButton", "EXIT", MenuUi.ExitColor, -step * 3f, MenuUi.QuitGame);
         }
@@ -83,6 +84,19 @@ public class TitleScreen : MonoBehaviour
             options.Init(buttonSprite);
         }
         options.Open();
+    }
+
+    // RECORDS 버튼이 띄우는 팝업 (#97). 처음 누를 때 만든다.
+    RecordsMenu records;
+
+    void OpenRecords()
+    {
+        if (records == null)
+        {
+            records = new GameObject("RecordsMenu").AddComponent<RecordsMenu>();
+            records.Init(buttonSprite);
+        }
+        records.Open();
     }
 
     void OnGameStart()
