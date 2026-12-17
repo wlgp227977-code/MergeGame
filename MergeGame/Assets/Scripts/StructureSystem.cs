@@ -34,6 +34,7 @@ public class StructureSystem
         height = heightSystem;
         cracks = crackSystem;
         merger = mergeResolver;
+        merger.Replaced += centerPull.OnMerged;
     }
 
     /// <summary>물리 단계(FixedUpdate)마다 한 번 호출한다.</summary>
