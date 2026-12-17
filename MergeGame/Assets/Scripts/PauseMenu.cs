@@ -1,8 +1,10 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// ESC 메뉴 (#78): 게임 화면 위에 반투명 덮개와 RESUME / OPTIONS / EXIT 버튼을 띄운다. OPTIONS는 Options 팝업(#95)을 연다.
+/// ESC 메뉴 (#78): 게임 화면 위에 반투명 덮개와 RESUME / RECORDS / OPTIONS / MAIN MENU / EXIT 버튼을 띄운다.
+/// RECORDS는 기록 팝업(#97), OPTIONS는 Options 팝업(#95)을 열고, MAIN MENU는 시작화면으로 돌아간다(#105).
 /// 나무 버튼 그림이 있으면 같은 그림을 늘린 나무 판 위에 시작화면과 같은 나무 버튼을 놓고, 없으면 예전 색 버튼으로 그린다.
 /// 여닫기와 일시정지는 GameManager가 맡고, 이 클래스는 화면만 만든다.
 /// </summary>
@@ -17,22 +19,29 @@ public class PauseMenu : MonoBehaviour
     // 나무 버튼을 쓸 때의 배치 (캔버스 기준 1280x720). 버튼 크기는 시작화면과 같다.
     static readonly Vector2 ArtButtonSize = new Vector2(300f, 60f);
     const float ArtButtonGap = 14f;
-    const float ArtButtonTopY = 40f;
+    const float ArtButtonTopY = 110f;
     const int ArtButtonFontSize = 28;
-    static readonly Vector2 BoardPos = new Vector2(0f, 20f);
-    static readonly Vector2 BoardSize = new Vector2(420f, 360f);
+    const float ArtTitleY = 200f;
+    static readonly Vector2 BoardPos = new Vector2(0f, -5f);
+    static readonly Vector2 BoardSize = new Vector2(420f, 510f);
     const float BoardBorderRefHeight = 80f; // 판 나무 틀이 버튼보다 조금 굵게 보이게 (버튼은 60)
+    // 그림이 없을 때의 배치
+    const float PlainTitleY = 260f;
+    const float PlainButtonTopY = 140f;
 
     GameObject root;
     OptionsMenu options;
+    RecordsMenu records;
 
     public bool IsOpen => root.activeSelf;
 
     public void Init(UnityEngine.Events.UnityAction onResume, Sprite buttonSprite = null)
     {
-        // OPTIONS 버튼이 띄우는 팝업 (#95). 따로 된 캔버스로 이 메뉴 위에 그린다.
+        // OPTIONS·RECORDS 버튼이 띄우는 팝업 (#95, #105). 따로 된 캔버스로 이 메뉴 위에 그린다.
         options = new GameObject("OptionsMenu").AddComponent<OptionsMenu>();
         options.Init(buttonSprite);
+        records = new GameObject("RecordsMenu").AddComponent<RecordsMenu>();
+        records.Init(buttonSprite, () => root.SetActive(true));
 
         MenuUi.EnsureEventSystem();
         MenuUi.AddCanvas(gameObject, SortingOrder);
@@ -52,22 +61,26 @@ public class PauseMenu : MonoBehaviour
             // 판도 버튼과 같은 나무 판자 그림을 늘려 쓴다
             MenuUi.CreateSlicedPanel(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
 
-            var title = MenuUi.CreateText(root.transform, "Title", "PAUSED", 60, TitleColor, new Vector2(0f, 128f), new Vector2(800f, 90f));
+            var title = MenuUi.CreateText(root.transform, "Title", "PAUSED", 60, TitleColor, new Vector2(0f, ArtTitleY), new Vector2(800f, 90f));
             title.GetComponent<Outline>().effectColor = MenuUi.WoodTextColor;
 
             float step = ArtButtonSize.y + ArtButtonGap;
             CreateArtButton("ResumeButton", "RESUME", buttonSprite, ArtButtonTopY, onResume);
-            CreateArtButton("OptionsButton", "OPTIONS", buttonSprite, ArtButtonTopY - step, OpenOptions);
-            CreateArtButton("ExitButton", "EXIT", buttonSprite, ArtButtonTopY - step * 2f, MenuUi.QuitGame);
+            CreateArtButton("RecordsButton", "RECORDS", buttonSprite, ArtButtonTopY - step, OpenRecords);
+            CreateArtButton("OptionsButton", "OPTIONS", buttonSprite, ArtButtonTopY - step * 2f, OpenOptions);
+            CreateArtButton("MainMenuButton", "MAIN MENU", buttonSprite, ArtButtonTopY - step * 3f, GoToTitle);
+            CreateArtButton("ExitButton", "EXIT", buttonSprite, ArtButtonTopY - step * 4f, MenuUi.QuitGame);
         }
         else
         {
-            MenuUi.CreateText(root.transform, "Title", "PAUSED", 72, MenuUi.TextColor, new Vector2(0f, 170f), new Vector2(800f, 100f));
+            MenuUi.CreateText(root.transform, "Title", "PAUSED", 72, MenuUi.TextColor, new Vector2(0f, PlainTitleY), new Vector2(800f, 100f));
 
             const float step = MenuUi.ButtonHeight + MenuUi.ButtonGap;
-            MenuUi.CreateButton(root.transform, "ResumeButton", "RESUME", MenuUi.StartColor, 40f, onResume);
-            MenuUi.CreateButton(root.transform, "OptionsButton", "OPTIONS", MenuUi.OptionsColor, 40f - step, OpenOptions);
-            MenuUi.CreateButton(root.transform, "ExitButton", "EXIT", MenuUi.ExitColor, 40f - step * 2f, MenuUi.QuitGame);
+            MenuUi.CreateButton(root.transform, "ResumeButton", "RESUME", MenuUi.StartColor, PlainButtonTopY, onResume);
+            MenuUi.CreateButton(root.transform, "RecordsButton", "RECORDS", MenuUi.RecordsColor, PlainButtonTopY - step, OpenRecords);
+            MenuUi.CreateButton(root.transform, "OptionsButton", "OPTIONS", MenuUi.OptionsColor, PlainButtonTopY - step * 2f, OpenOptions);
+            MenuUi.CreateButton(root.transform, "MainMenuButton", "MAIN MENU", MenuUi.OptionsColor, PlainButtonTopY - step * 3f, GoToTitle);
+            MenuUi.CreateButton(root.transform, "ExitButton", "EXIT", MenuUi.ExitColor, PlainButtonTopY - step * 4f, MenuUi.QuitGame);
         }
 
         root.SetActive(false);
@@ -80,16 +93,44 @@ public class PauseMenu : MonoBehaviour
 
     public void Show(bool show)
     {
-        if (!show) options.Cancel(); // 메뉴째 닫히면 저장하지 않은 Options 변경은 버린다
+        if (!show)
+        {
+            options.Cancel(); // 메뉴째 닫히면 저장하지 않은 Options 변경은 버린다
+            if (records.IsOpen) records.Close();
+        }
         root.SetActive(show);
     }
 
-    /// <summary>Options 팝업이 떠 있으면 취소하고 닫은 뒤 true. ESC가 ESC 메뉴보다 먼저 이것을 닫게 한다.</summary>
-    public bool CloseOptions()
+    /// <summary>
+    /// Options·RECORDS 팝업이 떠 있으면 닫고(Options는 취소) true. ESC가 ESC 메뉴보다 먼저 이것을 닫게 한다.
+    /// </summary>
+    public bool ClosePopup()
     {
-        if (!options.IsOpen) return false;
-        options.Cancel();
-        return true;
+        if (options.IsOpen)
+        {
+            options.Cancel();
+            return true;
+        }
+        if (records.IsOpen)
+        {
+            records.Close();
+            return true;
+        }
+        return false;
+    }
+
+    void OpenRecords()
+    {
+        // 팝업이 떠 있는 동안 ESC 메뉴 판은 숨기고, 닫히면 다시 보인다
+        root.SetActive(false);
+        records.Open();
+    }
+
+    void GoToTitle()
+    {
+        // 지금까지의 최고 높이 기록을 저장하고 시작화면으로 (멈춘 시간은 GameManager.OnDestroy가 되돌린다)
+        PlayerPrefs.Save();
+        SceneManager.LoadScene(TitleScreen.TitleSceneName);
     }
 
     void OpenOptions()

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// RECORDS 팝업 (#97): 시작화면 RECORDS 버튼이 새 씬 없이 띄운다.
+/// RECORDS 팝업 (#97): 시작화면과 ESC 메뉴(#105)의 RECORDS 버튼이 새 씬 없이 띄운다.
 /// 최고 높이 갱신 기록(HeightRecords)을 최신 것부터 위에 보여 주고, 줄마다 높이와 달성 날짜·시각을 쓴다.
 /// 줄이 많으면 마우스 휠·끌기로 넘겨 본다. 판 우측 하단 CLOSE로 닫는다.
 /// </summary>
@@ -43,11 +43,14 @@ public class RecordsMenu : MonoBehaviour
     Text emptyText;
     Color textColor;
     Color latestColor;
+    System.Action onClosed;
 
     public bool IsOpen => root != null && root.activeSelf;
 
-    public void Init(Sprite buttonSprite = null)
+    /// <param name="onClosed">닫힐 때 부를 것 (ESC 메뉴가 숨긴 판을 다시 보이게, #105)</param>
+    public void Init(Sprite buttonSprite = null, System.Action onClosed = null)
     {
+        this.onClosed = onClosed;
         MenuUi.EnsureEventSystem();
         MenuUi.AddCanvas(gameObject, SortingOrder);
 
@@ -131,7 +134,11 @@ public class RecordsMenu : MonoBehaviour
         scroll.verticalNormalizedPosition = 1f;
     }
 
-    public void Close() => root.SetActive(false);
+    public void Close()
+    {
+        root.SetActive(false);
+        onClosed?.Invoke();
+    }
 
     void Rebuild()
     {
