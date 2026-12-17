@@ -75,7 +75,7 @@ public class GameManager : MonoBehaviour
         Weights = new WeightSystem(spawner);
         Cracks = new CrackSystem(this, spawner, blockSprite);
         Structure = new StructureSystem(this, spawner, Weights, Height, Cracks, Merger);
-        new GameObject("LoadDebugView").AddComponent<LoadDebugView>().Init(spawner, input);
+        new GameObject("LoadDebugView").AddComponent<LoadDebugView>().Init(spawner, input, this);
 
         // 화면 (#32): 탑을 따라가는 카메라, 하늘 배경, 최고 높이 표시선
         var cam = Camera.main;

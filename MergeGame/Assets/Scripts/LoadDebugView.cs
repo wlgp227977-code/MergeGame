@@ -7,15 +7,17 @@ public class LoadDebugView : MonoBehaviour
 {
     PieceSpawner spawner;
     GameInput input;
+    GameManager game;
     Camera cam;
     GUIStyle style;
 
     public bool Visible { get; set; }
 
-    public void Init(PieceSpawner pieceSpawner, GameInput gameInput)
+    public void Init(PieceSpawner pieceSpawner, GameInput gameInput, GameManager gameManager)
     {
         spawner = pieceSpawner;
         input = gameInput;
+        game = gameManager;
         cam = Camera.main;
     }
 
@@ -26,7 +28,8 @@ public class LoadDebugView : MonoBehaviour
 
     void OnGUI()
     {
-        if (!Visible || spawner == null || cam == null) return;
+        // OnGUI는 모든 캔버스 위에 그려지므로 ESC 메뉴(#78)가 열려 있으면 그리지 않는다 (#123)
+        if (!Visible || spawner == null || cam == null || (game != null && game.IsPaused)) return;
         style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 14, fontStyle = FontStyle.Bold };
 
         GUI.Label(new Rect(10, Screen.height - 30, 400, 24), "LOAD DEBUG (F1)  하중 / 지지 한계", style);
