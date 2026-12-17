@@ -178,6 +178,76 @@ public static class MenuUi
         return image;
     }
 
+    /// <summary>
+    /// 0~1 가로 슬라이더 (#95). 막대·채움·손잡이를 단색 이미지로 그린다.
+    /// pos는 부모 가운데 기준, size는 막대 크기. 손잡이는 막대보다 조금 높다.
+    /// </summary>
+    public static Slider CreateSlider(Transform parent, string name, Vector2 pos, Vector2 size,
+        Color trackColor, Color fillColor, Color handleColor, float value, UnityAction<float> onChanged)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Slider));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+
+        var track = CreateFullScreenImage(go.transform, "Background", trackColor);
+
+        float handleWidth = size.y * 1.4f;
+        float halfHandle = handleWidth * 0.5f;
+
+        // 채움·손잡이 영역은 손잡이 반 폭만큼 안쪽에서 움직여 양 끝에서 막대 밖으로 나가지 않게 한다
+        var fillArea = CreateStretchRect(go.transform, "Fill Area", new Vector2(halfHandle, 0f), new Vector2(-halfHandle, 0f));
+        var fill = CreateFullScreenImage(fillArea, "Fill", fillColor);
+        fill.raycastTarget = false;
+        // 채움은 왼쪽 끝 막대까지 이어 보이게 한다
+        fill.rectTransform.offsetMin = new Vector2(-halfHandle, 0f);
+        fill.rectTransform.offsetMax = new Vector2(halfHandle, 0f);
+
+        var handleArea = CreateStretchRect(go.transform, "Handle Slide Area", new Vector2(halfHandle, 0f), new Vector2(-halfHandle, 0f));
+        var handle = CreateFullScreenImage(handleArea, "Handle", handleColor);
+        var hrt = handle.rectTransform;
+        hrt.offsetMin = new Vector2(0f, -size.y * 0.4f);
+        hrt.offsetMax = new Vector2(0f, size.y * 0.4f);
+        hrt.sizeDelta = new Vector2(handleWidth, hrt.sizeDelta.y);
+        var outline = handle.gameObject.AddComponent<Outline>();
+        outline.effectColor = OutlineColor;
+        outline.effectDistance = new Vector2(2f, -2f);
+
+        var slider = go.GetComponent<Slider>();
+        slider.targetGraphic = handle;
+        slider.fillRect = fill.rectTransform;
+        slider.handleRect = hrt;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.SetValueWithoutNotify(value);
+        var colors = slider.colors;
+        colors.normalColor = colors.selectedColor = new Color(0.93f, 0.93f, 0.93f, 1f);
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+        slider.colors = colors;
+        // 키보드·패드 이동이 슬라이더를 건드리지 않게 한다 (메뉴는 마우스로 쓴다)
+        slider.navigation = new Navigation { mode = Navigation.Mode.None };
+        if (onChanged != null) slider.onValueChanged.AddListener(onChanged);
+
+        track.raycastTarget = true; // 막대 아무 곳이나 눌러도 값이 옮겨지게
+        return slider;
+    }
+
+    static RectTransform CreateStretchRect(Transform parent, string name, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = offsetMin;
+        rt.offsetMax = offsetMax;
+        return rt;
+    }
+
     /// <summary>화면을 비율 그대로 덮는 그림 (남는 쪽은 잘림).</summary>
     public static Image CreateCoverImage(Transform parent, string name, Sprite sprite)
     {
