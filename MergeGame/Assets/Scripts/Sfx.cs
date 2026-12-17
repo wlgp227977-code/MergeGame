@@ -1,19 +1,21 @@
 using UnityEngine;
 
 /// <summary>
-/// 효과음 (#89): 버튼 hover·click, 블록 drop, 게임오버를 한 AudioSource로 겹쳐 재생한다.
+/// 효과음 (#89): 버튼 hover·click, 블록 drop, 게임오버, 머지(#91)를 한 AudioSource로 겹쳐 재생한다.
 /// 곡은 셋업(MergeGame > Setup SFX)이 시작화면·게임 씬의 "SFX" 오브젝트에 연결한다.
 /// 씬을 넘어가도 살아 있어 GAME START를 누른 소리가 씬 전환에 끊기지 않는다. 먼저 생긴 하나만 남긴다.
 /// </summary>
 [RequireComponent(typeof(AudioSource))]
 public class Sfx : MonoBehaviour
 {
-    public enum Sound { Hover, Click, Drop, GameOver }
+    public enum Sound { Hover, Click, Drop, GameOver, Merge }
 
     [SerializeField] AudioClip hover;
     [SerializeField] AudioClip click;
     [SerializeField] AudioClip drop;
     [SerializeField] AudioClip gameOver;
+    [Tooltip("두 블록이 머지될 때 (#91)")]
+    [SerializeField] AudioClip merge;
 
     [Tooltip("효과음 음량")]
     [Range(0f, 1f)]
@@ -59,6 +61,7 @@ public class Sfx : MonoBehaviour
         Sound.Click => click,
         Sound.Drop => drop,
         Sound.GameOver => gameOver,
+        Sound.Merge => merge,
         _ => null,
     };
 }
