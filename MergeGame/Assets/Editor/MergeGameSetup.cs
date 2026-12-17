@@ -387,8 +387,8 @@ public static class MergeGameSetup
     {
         ("Wood",    "나무",      1f,  10f, false, "#C69C6D", "wooden block.png"),
         ("Stone",   "돌",        2f,  20f, false, "#9EA3A8", "stone block.png"),
-        ("Brick",   "벽돌",      4f,  40f, false, "#C8582E", "brick block.png"), // 돌과 시멘트 사이 (#153)
-        ("Cement",  "시멘트",    8f,  80f, false, "#D8D2C2", "cement block.png"),
+        ("Cement",  "시멘트",    4f,  40f, false, "#D8D2C2", "cement block.png"),
+        ("Brick",   "벽돌",      8f,  80f, false, "#C8582E", "brick block.png"), // 시멘트와 철 사이 (#157)
         ("Iron",    "철",       16f, 160f, false, "#5F6B78", "iron block.png"),
         ("Alloy",   "특수 합금", 32f,  0f, true,  "#6FD3E0", "Special metal block.png"),
     };

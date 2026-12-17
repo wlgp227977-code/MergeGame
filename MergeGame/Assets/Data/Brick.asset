@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Brick
   m_EditorClassIdentifier: Assembly-CSharp::MaterialData
   materialName: "\uBCBD\uB3CC"
-  grade: 3
-  weight: 4
-  loadLimit: 40
+  grade: 4
+  weight: 8
+  loadLimit: 80
   isUnlimited: 0
-  mergeResult: {fileID: 11400000, guid: 8c4d053e1ae184140a442c13ad597459, type: 2}
+  mergeResult: {fileID: 11400000, guid: 01ef75d301a936c468b7c4e683581656, type: 2}
   color: {r: 0.78431374, g: 0.34509805, b: 0.18039216, a: 1}
   sprite: {fileID: 7171117370689302959, guid: 79ed25062c9470d49b5d122f210ad32b, type: 3}
   prefab: {fileID: 0}
