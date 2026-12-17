@@ -6,7 +6,7 @@ using UnityEngine.Serialization;
 /// <summary>
 /// 한 판을 조립하고 상태(진행/게임오버)와 재시작을 맡는다.
 /// 역할: 드롭 = Dropper, 조각 생성·목록 = PieceSpawner, 머지 판정 = MergeRules, 머지 실행 = MergeResolver,
-/// 높이 기록 = HeightSystem, 게임오버 판정 = GameOverWatcher.
+/// 높이 기록 = HeightSystem, 점수 = ScoreSystem, 게임오버 판정 = GameOverWatcher.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -42,6 +42,7 @@ public class GameManager : MonoBehaviour
     public WeightSystem Weights { get; private set; }
     public CrackSystem Cracks { get; private set; }
     public HeightSystem Height { get; private set; }
+    public ScoreSystem Score { get; private set; }
     public StructureSystem Structure { get; private set; }
 
     GameInput input;
@@ -74,6 +75,7 @@ public class GameManager : MonoBehaviour
 
         Merger = new MergeResolver(this, spawner);
         Height = new HeightSystem(this, spawner, hud);
+        Score = new ScoreSystem(this, Height, Merger, hud);
         gameOverWatcher = new GameOverWatcher(spawner, hud);
         Weights = new WeightSystem(spawner);
         Cracks = new CrackSystem(this, spawner, blockSprite);
@@ -112,6 +114,7 @@ public class GameManager : MonoBehaviour
     {
         if (Structure == null) return;
         Structure.Step(Time.fixedDeltaTime);
+        Score.Tick(); // 높이 기록 뒤: 이번 판 최고 높이가 5m 구간을 넘었는지 본다 (#165)
     }
 
     void Update()
@@ -149,6 +152,7 @@ public class GameManager : MonoBehaviour
         hud.ShowGameOver(true);
         Sfx.Play(Sfx.Sound.GameOver);
         Height.SaveBest();
+        Score.SaveBest();
     }
 
     /// <summary>ESC 메뉴(#78)를 열거나 닫고 시간을 멈추거나 다시 흐르게 한다. 게임오버 중에도 열 수 있다.</summary>
@@ -164,6 +168,7 @@ public class GameManager : MonoBehaviour
     public void Restart()
     {
         Height?.SaveBest();
+        Score?.SaveBest();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }

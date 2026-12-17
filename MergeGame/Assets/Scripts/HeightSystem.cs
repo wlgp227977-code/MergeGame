@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 높이 기록 (docs/game-design.md 8장). 점수 대신 높이를 기록한다.
+/// 높이 기록 (docs/game-design.md 8장). 점수(ScoreSystem, #165)와 별개로 높이를 기록한다.
 /// CURRENT HEIGHT = 토대 표면부터 가장 높은 블록 꼭대기까지 (1 유닛 = 1 m).
 /// 받쳐지지 않은 블록(투하 직후 떨어지는 중, 튕겨 공중에 뜬 블록, 공중의 블록 위에 얹힌 블록)과
 /// 아래로 빠르게 움직이는 블록(무너지는 중)은 높이에서 뺀다.

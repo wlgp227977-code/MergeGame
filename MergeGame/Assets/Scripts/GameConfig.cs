@@ -38,6 +38,13 @@ public static class GameConfig
     // 높이
     public const float HeightFallSpeed = 1f;        // 아래로 이보다 빠르게 움직이는 블록은 높이에서 뺀다 (무너지는 중, #30)
 
+    // 점수 (#165, docs/game-design.md 8장 '점수')
+    public const int MergeScoreBase = 10;         // 머지 점수 = 이 값 × 2^(만들어진 단계, 0부터). 단계가 하나 오를 때마다 두 배
+    public const float HeightScoreStep = 5f;      // 이번 판 최고 높이가 이 간격(m)을 처음 넘을 때마다 보너스
+    public const int HeightScorePerStep = 100;    // k번째 구간 보너스 = 이 값 × k (5m 100, 10m 200, ...)
+    public const float ScorePopupRise = 1.2f;     // +점수 글자가 떠오르는 거리 (m)
+    public const float ScorePopupLifetime = 0.9f; // +점수 글자가 사라지기까지 시간 (초)
+
     // 균열·파괴 (docs/game-design.md 6장)
     public const float CrackStageInterval = 1f; // 0초 첫 균열, 1초 확대, 2초 심각
     public const float CrackBreakTime = 3f;     // 하중 초과 3초 뒤 파괴
