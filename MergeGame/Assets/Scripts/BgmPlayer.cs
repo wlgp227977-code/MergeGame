@@ -37,6 +37,6 @@ public class BgmPlayer : MonoBehaviour
     // Options의 배경음악 볼륨(#95)을 곱한다. 슬라이더를 움직이는 동안 바로 들린다.
     void ApplyVolume()
     {
-        if (source != null) source.volume = volume * VolumeSettings.Bgm;
+        if (source != null) source.volume = volume * VolumeSettings.BgmOutput; // 전체 뮤트(#149)면 0
     }
 }
