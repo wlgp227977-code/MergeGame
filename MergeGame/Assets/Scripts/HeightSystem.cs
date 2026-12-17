@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -10,6 +11,7 @@ using UnityEngine;
 /// RunBest = 이번 플레이의 최고 높이 (#69). 규칙은 BEST HEIGHT와 같지만 저장하지 않고 0에서 시작한다.
 /// 재시작은 씬을 다시 불러와 이 객체가 새로 만들어지므로 저절로 0이 된다. 최고 높이 표시선이 쓴다.
 /// 게임 오버 뒤에는 둘 다 갱신하지 않는다.
+/// BEST HEIGHT를 넘을 때마다 달성 시각과 함께 RECORDS 목록(#97)에도 남긴다.
 /// </summary>
 public class HeightSystem
 {
@@ -23,12 +25,15 @@ public class HeightSystem
     public float Best { get; private set; }
     public float RunBest { get; private set; }
 
+    bool recordedThisRun;
+
     public HeightSystem(GameManager owner, PieceSpawner pieceSpawner, Hud heightHud)
     {
         game = owner;
         spawner = pieceSpawner;
         hud = heightHud;
         Best = PlayerPrefs.GetFloat(BestHeightKey, 0f);
+        _ = HeightRecords.Entries; // 기록(#97)을 지금 읽어, 예전 최고 높이를 이번 판의 갱신보다 먼저 옮겨 두게 한다
         hud.SetHeights(Current, Best);
     }
 
@@ -51,10 +56,19 @@ public class HeightSystem
         {
             Best = Current;
             PlayerPrefs.SetFloat(BestHeightKey, Best);
+            RecordBest();
         }
         hud.SetHeights(Current, Best);
     }
 
     /// <summary>최고 기록을 디스크에 쓴다 (게임 오버·재시작 때).</summary>
     public void SaveBest() => PlayerPrefs.Save();
+
+    // 최고 높이 갱신 기록 (#97): 이번 판의 첫 갱신은 새 줄로, 이후 갱신은 그 줄을 고친다
+    void RecordBest()
+    {
+        if (recordedThisRun) HeightRecords.UpdateLatest(Best, DateTime.Now);
+        else HeightRecords.Add(Best, DateTime.Now);
+        recordedThisRun = true;
+    }
 }
