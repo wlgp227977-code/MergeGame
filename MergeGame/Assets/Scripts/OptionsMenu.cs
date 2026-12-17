@@ -63,7 +63,7 @@ public class OptionsMenu : MonoBehaviour
         bool art = buttonSprite != null;
         if (art)
         {
-            MenuUi.CreateSlicedPanel(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
+            MenuUi.CreatePlainBoard(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
         }
         else
         {

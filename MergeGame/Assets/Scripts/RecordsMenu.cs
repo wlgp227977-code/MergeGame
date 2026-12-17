@@ -65,7 +65,7 @@ public class RecordsMenu : MonoBehaviour
         MenuUi.CreateFullScreenImage(root.transform, "Dim", DimColor);
 
         bool art = buttonSprite != null;
-        if (art) MenuUi.CreateSlicedPanel(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
+        if (art) MenuUi.CreatePlainBoard(root.transform, "Board", buttonSprite, BoardPos, BoardSize, BoardBorderRefHeight);
         else CreateCenteredImage(root.transform, "Board", PlainBoardColor, BoardPos, BoardSize).raycastTarget = false;
 
         textColor = art ? MenuUi.WoodTextColor : MenuUi.TextColor;
