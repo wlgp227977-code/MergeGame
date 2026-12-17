@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Cement
   m_EditorClassIdentifier: Assembly-CSharp::MaterialData
   materialName: "\uC2DC\uBA58\uD2B8"
-  grade: 3
-  weight: 4
-  loadLimit: 40
+  grade: 4
+  weight: 8
+  loadLimit: 80
   isUnlimited: 0
   mergeResult: {fileID: 11400000, guid: 01ef75d301a936c468b7c4e683581656, type: 2}
   color: {r: 0.84705883, g: 0.8235294, b: 0.7607843, a: 1}
