@@ -61,6 +61,7 @@ public class MergeResolver
 
         var merged = spawner.Spawn(nextTier, position, rotation);
         merged.Body.linearVelocity = velocity;
+        Sfx.Play(Sfx.Sound.Merge); // 머지 효과음 (#91)
 
         Merged?.Invoke(nextTier, position);
     }

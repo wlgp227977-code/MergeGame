@@ -46,6 +46,7 @@ public static class MergeGameSetup
         ("click", SfxDir + "/click.wav"),
         ("drop", SfxDir + "/drop_01.wav"),
         ("gameOver", SfxDir + "/gameover.wav"),
+        ("merge", SfxDir + "/bop.wav"), // 머지 (#91)
     };
 
     [MenuItem("MergeGame/Setup Scene & Prefabs")]
