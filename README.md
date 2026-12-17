@@ -5,6 +5,11 @@
 > 나무 → 돌 → 시멘트 → 철 → 특수 합금.
 > 합칠수록 단단해지지만 그만큼 무거워집니다. 아래 블록이 버틸 수 있을까요?
 
+<p align="center">
+  <img src="MergeGame/docs/images/title-screen.png" alt="시작화면" width="49%">
+  <img src="MergeGame/docs/images/gameplay.png" alt="게임 플레이 화면" width="49%">
+</p>
+
 ## 게임 소개
 
 넓은 풀밭 토대 위에 건축자재를 하나씩 떨어뜨립니다. 같은 등급 블록 두 개가 맞닿으면 한 단계 위 자재로 합쳐집니다.
