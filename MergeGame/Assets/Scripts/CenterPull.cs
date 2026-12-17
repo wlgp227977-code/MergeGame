@@ -37,6 +37,9 @@ using UnityEngine;
 /// 무너진 뒤 먼저 내려앉은 블록이 혼자로 자리 잡아, 나중에 내려앉은 블록들과 틈을 둔 채 남지 않게 한다.
 /// 이웃이 아직 자리 잡지 않았으면(미끄러져 오는 중) 그대로 기다린다(새 블록이 붙으러 온다).
 /// 이어진 바닥이 없어 그 이웃에 닿을 수 없으면(떨어진 다른 기둥 위 등) 자리 잡음을 풀지 않는다(#107).
+/// 먼저 놓인 블록은 나중 블록을 따라가지 않는다(#109): 처음 자리 잡은(무너져 다시 내려앉은 게 아닌) 블록은
+/// 이웃이 자기보다 먼저 자리 잡았을 때만 다시 붙는다. 위에 블록이 얹혀 있으면 다시 붙지 않는다(기둥째 미끄러지지 않게).
+/// 한 번 자리 잡았던 블록이 위에 블록을 얹은 채 자리 잡음이 풀리면, 옆으로 미끄러지지 않고 그 자리에 다시 자리 잡는다(#109).
 /// </summary>
 public class CenterPull
 {
@@ -47,6 +50,10 @@ public class CenterPull
     readonly Dictionary<Piece, Piece[]> settledOn = new Dictionary<Piece, Piece[]>(); // 자리 잡은 블록 → 그때 받쳐 주던 블록들
     readonly Dictionary<Piece, float> settledY = new Dictionary<Piece, float>();      // 자리 잡은 블록 → 그때 중심 높이
     readonly HashSet<Piece> settledAlone = new HashSet<Piece>();                      // 층에 혼자여서 자리 잡은 블록 (#83)
+    readonly Dictionary<Piece, int> settleOrder = new Dictionary<Piece, int>();       // 자리 잡은 순서 (#109: 먼저 놓인 블록이 나중 블록을 따라가지 않게)
+    readonly HashSet<Piece> everSettled = new HashSet<Piece>();                       // 한 번이라도 자리 잡았던 블록 (#109)
+    readonly HashSet<Piece> resettled = new HashSet<Piece>();                         // 자리 잡음이 풀렸다가 다시 자리 잡은 블록 (무너진 뒤 등, #109)
+    int settleCount;
     readonly List<Piece> gone = new List<Piece>();
     readonly Dictionary<Piece, List<Piece>> riders = new Dictionary<Piece, List<Piece>>(); // 블록 → 바로 위에 얹힌 블록들 (이번 단계)
     readonly List<Piece> stack = new List<Piece>();       // 함께 움직일 블록 (맨 앞이 미끄러지는 블록)
@@ -78,6 +85,11 @@ public class CenterPull
         foreach (var p in settledOn.Keys) if (p == null) gone.Add(p);
         foreach (var p in gone) Unsettle(p);
         settledAlone.RemoveWhere(p => p == null);
+        everSettled.RemoveWhere(p => p == null);
+        resettled.RemoveWhere(p => p == null);
+        gone.Clear();
+        foreach (var p in settleOrder.Keys) if (p == null) gone.Add(p);
+        foreach (var p in gone) settleOrder.Remove(p);
         BuildRiders();
         FindUnbalanced();
         carries.Clear();
@@ -119,6 +131,15 @@ public class CenterPull
                 // 지금은 움직일 수 없음(기울어짐·흔들림·받침이 움직이는 중 등): 자리 잡지 않고 기다린다.
                 // 내려앉는 순간의 짧은 흔들림에 자리 잡으면 다시는 미끄러지지 않아 옆 블록과 틈이 남는다(#52).
                 if (wasSliding) StopSliding(p);
+                continue;
+            }
+
+            if (everSettled.Contains(p) && HasRiders(p))
+            {
+                // 자리 잡았다가 풀린 블록이 위에 블록을 얹고 있음: 옆으로 미끄러지지 않고 그 자리에 다시 자리 잡는다(#109).
+                // 나중에 놓인 블록 쪽으로 기둥째 미끄러지지 않게 한다.
+                StopSliding(p);
+                TrySettle(p);
                 continue;
             }
 
@@ -339,6 +360,8 @@ public class CenterPull
         settledOn[p] = new List<Piece>(weights.SupportersOf(p)).ToArray();
         settledY[p] = p.Body.position.y;
         settledAlone.Remove(p);
+        settleOrder[p] = ++settleCount;
+        if (!everSettled.Add(p)) resettled.Add(p);
         return true;
     }
 
@@ -451,6 +474,9 @@ public class CenterPull
         if (!settledAlone.Contains(p)) return false;
         var neighbor = NearestInRow(p);
         if (neighbor == null || !settledOn.ContainsKey(neighbor)) return false;
+        if (HasRiders(p)) return false; // 위에 블록이 얹혀 있음: 기둥째 옆으로 가지 않는다 (#109)
+        // 처음 자리 잡은 블록은 나중에 자리 잡은 이웃을 따라가지 않는다. 무너져 다시 내려앉은 블록(#83)만 따라간다 (#109)
+        if (!resettled.Contains(p) && settleOrder[neighbor] > settleOrder[p]) return false;
         float x = p.Body.position.x;
         float gap = Mathf.Abs(neighbor.Body.position.x - x) - PieceTiers.BlockSize;
         if (gap <= GameConfig.CenterPullRejoinGap) return false;
@@ -462,6 +488,9 @@ public class CenterPull
         float touch = neighbor.Body.position.x - dir * PieceTiers.BlockSize;
         return (touch - Mathf.Clamp(touch, lo, hi)) * dir <= GameConfig.CenterPullStopDistance;
     }
+
+    /// <summary>이번 단계에 p 위에 얹힌 블록이 있으면 true.</summary>
+    bool HasRiders(Piece p) => riders.TryGetValue(p, out var list) && list.Count > 0;
 
     const RigidbodyConstraints2D Locked = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
 
