@@ -39,6 +39,14 @@ public static class MergeGameSetup
     const string TemplateScenePath = SceneDir + "/SampleScene.unity";
     const string TitleBgmPath = "Assets/Audio/BGM/City 04.ogg";                     // 시작화면 배경음악 (#87)
     const string GameBgmPath = "Assets/Audio/BGM/CHIPTUNE_Loop_Minstrel_Dance.wav"; // 게임화면 배경음악 (#87)
+    const string SfxDir = "Assets/Audio/SFX"; // 효과음 (#89)
+    static readonly (string field, string path)[] SfxClips =
+    {
+        ("hover", SfxDir + "/hover.wav"),
+        ("click", SfxDir + "/click.wav"),
+        ("drop", SfxDir + "/drop_01.wav"),
+        ("gameOver", SfxDir + "/gameover.wav"),
+    };
 
     [MenuItem("MergeGame/Setup Scene & Prefabs")]
     public static void Setup()
@@ -135,6 +143,29 @@ public static class MergeGameSetup
         }
         AssetDatabase.SaveAssets();
         Debug.Log("MergeGame BGM setup complete");
+    }
+
+    /// <summary>효과음 (#89)만 시작화면·게임 씬에 연결한다. 전체 셋업처럼 프리팹·자재 데이터를 새로 만들지 않는다.</summary>
+    [MenuItem("MergeGame/Setup SFX")]
+    public static void SetupSfx()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("MergeGame setup: Play 모드에서는 실행할 수 없습니다.");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        foreach (var scenePath in new[] { TitleScenePath, ScenePath })
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null) continue;
+            var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            AttachSfx();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("MergeGame SFX setup complete");
     }
 
     /// <summary>
@@ -537,6 +568,7 @@ public static class MergeGameSetup
             if (root.name == "Container" || root.name == "Foundation") Object.DestroyImmediate(root);
         PrefabUtility.InstantiatePrefab(foundationPrefab, scene);
         AttachBgm(GameBgmPath);
+        AttachSfx();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -575,6 +607,7 @@ public static class MergeGameSetup
         so.FindProperty("buttonSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(TitleButtonArtPath);
         so.ApplyModifiedPropertiesWithoutUndo();
         AttachBgm(TitleBgmPath);
+        AttachSfx();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, TitleScenePath);
@@ -612,6 +645,21 @@ public static class MergeGameSetup
         if (player == null) player = new GameObject("BGM").AddComponent<BgmPlayer>();
         var so = new SerializedObject(player);
         so.FindProperty("clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>열려 있는 씬에 "SFX" 오브젝트(Sfx)를 두고 효과음을 연결한다. 씬을 연 뒤에 불러야 한다.</summary>
+    static void AttachSfx()
+    {
+        var sfx = Object.FindFirstObjectByType<Sfx>();
+        if (sfx == null) sfx = new GameObject("SFX").AddComponent<Sfx>();
+        var so = new SerializedObject(sfx);
+        foreach (var (field, path) in SfxClips)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip == null) Debug.LogWarning("MergeGame setup: 효과음이 없습니다 " + path);
+            so.FindProperty(field).objectReferenceValue = clip;
+        }
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

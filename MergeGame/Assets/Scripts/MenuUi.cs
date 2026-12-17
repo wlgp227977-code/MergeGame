@@ -106,6 +106,7 @@ public static class MenuUi
         colors.pressedColor = Color.Lerp(color, Color.black, 0.25f);
         button.colors = colors;
         if (onClick != null) button.onClick.AddListener(onClick);
+        go.AddComponent<ButtonSfx>(); // hover·click 효과음 (#89)
 
         var text = new GameObject("Label", typeof(RectTransform), typeof(Text));
         text.transform.SetParent(go.transform, false);
