@@ -8,11 +8,17 @@ using UnityEngine;
 /// 자유 이동 (#67): 방향키 위/아래를 누르는 동안 카메라가 움직이고 떼면 멈춘다. 그동안 자동 따라가기는 멈춘다.
 /// 스페이스바를 누르면 따라가기 위치로 부드럽게 돌아가고 따라가기를 다시 한다.
 /// Lift는 자유 이동과 상관없이 따라가기 위치 기준이다. 화면을 내려 봐도 투하 높이가 탑 안으로 내려가지 않는다.
+/// NEXT 미리보기는 ViewLift(실제 카메라가 올라간 거리)를 써서 자유 이동 중에도 화면에 붙어 따라온다 (#111).
+/// 다른 LateUpdate가 이번 프레임의 카메라 위치를 읽도록 먼저 실행한다.
 /// </summary>
+[DefaultExecutionOrder(-100)]
 public class CameraFollow : MonoBehaviour
 {
     /// <summary>따라가기 위치가 시작 위치에서 올라간 거리 (m). 자유 이동은 반영하지 않는다.</summary>
     public static float Lift { get; private set; }
+
+    /// <summary>실제 카메라가 시작 위치에서 올라간 거리 (m). 자유 이동을 반영한다.</summary>
+    public static float ViewLift { get; private set; }
 
     GameManager game;
     GameInput input;
@@ -29,6 +35,7 @@ public class CameraFollow : MonoBehaviour
         baseY = transform.position.y;
         followY = baseY;
         Lift = 0f;
+        ViewLift = 0f;
     }
 
     /// <summary>카메라 중앙이 가야 할 높이 (월드 y).</summary>
@@ -61,5 +68,6 @@ public class CameraFollow : MonoBehaviour
             p.y = Mathf.SmoothDamp(p.y, followY, ref cameraVelocity, GameConfig.CameraFollowTime);
 
         transform.position = p;
+        ViewLift = p.y - baseY;
     }
 }
