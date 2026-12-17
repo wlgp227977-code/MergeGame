@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// 드롭: 마우스 x를 따라 대기 조각을 움직이고, 클릭하면 떨어뜨린다. 다음 조각 미리보기를 관리한다.
-/// 투하 높이와 미리보기는 카메라가 올라간 만큼(CameraFollow.Lift) 함께 올라간다 (#32).
+/// 투하 높이는 따라가기 위치가 올라간 만큼(CameraFollow.Lift) 함께 올라간다 (#32).
+/// 미리보기는 실제 카메라를 따라가(CameraFollow.ViewLift) 화면을 내려 봐도 같은 자리에 보인다 (#111).
 /// [변형 자리] 건축자재 투하(docs/game-design.md 2장, 투하 방식은 미정)는 이 클래스에서 바꾼다.
 /// </summary>
 public class Dropper : MonoBehaviour
@@ -62,7 +63,7 @@ public class Dropper : MonoBehaviour
     void LateUpdate()
     {
         // 카메라가 움직인 뒤에 미리보기를 화면의 같은 자리에 둔다.
-        nextPreview.transform.position = GameConfig.NextPreviewPos + Vector2.up * CameraFollow.Lift;
+        nextPreview.transform.position = GameConfig.NextPreviewPos + Vector2.up * CameraFollow.ViewLift;
     }
 
     void Update()
