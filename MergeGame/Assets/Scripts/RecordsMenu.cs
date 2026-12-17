@@ -1,9 +1,11 @@
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
 /// RECORDS 팝업 (#97): 시작화면과 ESC 메뉴(#105)의 RECORDS 버튼이 새 씬 없이 띄운다.
 /// 최고 높이 갱신 기록(HeightRecords)을 최신 것부터 위에 보여 주고, 줄마다 높이와 달성 날짜·시각을 쓴다.
+/// 판 좌측 하단 버튼으로 최고 점수 갱신 기록(ScoreRecords, #167)과 바꿔 본다. 버튼 글자는 바꿔 볼 목록 이름이다.
 /// 줄이 많으면 마우스 휠·끌기로 넘겨 본다. 판 우측 하단 CLOSE로 닫는다.
 /// </summary>
 public class RecordsMenu : MonoBehaviour
@@ -45,6 +47,12 @@ public class RecordsMenu : MonoBehaviour
     Color latestColor;
     System.Action onClosed;
 
+    // 보이는 목록 (#167): 높이 기록 / 점수 기록. 열 때마다 높이 기록부터 보여 준다
+    bool showScore;
+    Text title;
+    Text valueHeader;
+    Text switchLabel;
+
     public bool IsOpen => root != null && root.activeSelf;
 
     /// <param name="onClosed">닫힐 때 부를 것 (ESC 메뉴가 숨긴 판을 다시 보이게, #105)</param>
@@ -71,11 +79,11 @@ public class RecordsMenu : MonoBehaviour
         textColor = art ? MenuUi.WoodTextColor : MenuUi.TextColor;
         latestColor = art ? LatestArtColor : LatestPlainColor;
 
-        var title = MenuUi.CreateText(root.transform, "Title", "RECORDS", 56, TitleColor, new Vector2(0f, TitleY), new Vector2(600f, 80f));
+        title = MenuUi.CreateText(root.transform, "Title", "RECORDS", 56, TitleColor, new Vector2(0f, TitleY), new Vector2(600f, 80f));
         if (art) title.GetComponent<Outline>().effectColor = MenuUi.WoodTextColor;
 
         CreateCell(root.transform, "RankHeader", "#", new Vector2(RankX + ListPos.x, HeaderY), textColor, TextAnchor.MiddleCenter);
-        CreateCell(root.transform, "HeightHeader", "HEIGHT", new Vector2(HeightX + ListPos.x, HeaderY), textColor, TextAnchor.MiddleCenter);
+        valueHeader = CreateCell(root.transform, "ValueHeader", "HEIGHT", new Vector2(HeightX + ListPos.x, HeaderY), textColor, TextAnchor.MiddleCenter);
         CreateCell(root.transform, "DateHeader", "DATE", new Vector2(DateX + ListPos.x, HeaderY), textColor, TextAnchor.MiddleCenter);
 
         CreateList(art ? ListArtColor : ListPlainColor);
@@ -89,6 +97,17 @@ public class RecordsMenu : MonoBehaviour
         crt.anchoredPosition = new Vector2(right - ActionButtonSize.x * 0.5f, y);
         crt.sizeDelta = ActionButtonSize;
         if (!art) close.GetComponentInChildren<Text>().fontSize = ActionFontSize;
+
+        // 목록 바꾸기 (#167): CLOSE와 같은 줄, 판 좌측 하단
+        float left = BoardPos.x - BoardSize.x * 0.5f + ActionButtonMargin;
+        var toggle = art
+            ? MenuUi.CreateSpriteButton(root.transform, "SwitchButton", "SCORE", buttonSprite, ActionButtonSize, ActionFontSize, y, ToggleList)
+            : MenuUi.CreateButton(root.transform, "SwitchButton", "SCORE", MenuUi.RecordsColor, y, ToggleList);
+        var trt = (RectTransform)toggle.transform;
+        trt.anchoredPosition = new Vector2(left + ActionButtonSize.x * 0.5f, y);
+        trt.sizeDelta = ActionButtonSize;
+        switchLabel = toggle.GetComponentInChildren<Text>();
+        if (!art) switchLabel.fontSize = ActionFontSize;
 
         root.SetActive(false);
     }
@@ -128,8 +147,23 @@ public class RecordsMenu : MonoBehaviour
     /// <summary>저장된 기록으로 목록을 다시 채우고 맨 위(최신)부터 보여 준다.</summary>
     public void Open()
     {
-        Rebuild();
+        showScore = false;
         root.SetActive(true);
+        Refresh();
+    }
+
+    void ToggleList()
+    {
+        showScore = !showScore;
+        Refresh();
+    }
+
+    void Refresh()
+    {
+        title.text = showScore ? "SCORE RECORDS" : "HEIGHT RECORDS";
+        valueHeader.text = showScore ? "SCORE" : "HEIGHT";
+        switchLabel.text = showScore ? "HEIGHT" : "SCORE";
+        Rebuild();
         Canvas.ForceUpdateCanvases();
         scroll.verticalNormalizedPosition = 1f;
     }
@@ -150,21 +184,34 @@ public class RecordsMenu : MonoBehaviour
             Destroy(child.gameObject);
         }
 
-        var entries = HeightRecords.Entries;
-        emptyText.gameObject.SetActive(entries.Count == 0);
-        for (int i = 0; i < entries.Count; i++)
+        int count = showScore ? ScoreRecords.Entries.Count : HeightRecords.Entries.Count;
+        emptyText.gameObject.SetActive(count == 0);
+        for (int i = 0; i < count; i++)
         {
+            string value, date;
+            if (showScore)
+            {
+                var e = ScoreRecords.Entries[i];
+                value = e.score.ToString("N0", CultureInfo.InvariantCulture);
+                date = e.HasTime ? e.achievedAt : "-";
+            }
+            else
+            {
+                var e = HeightRecords.Entries[i];
+                value = $"{e.height:0.00} m";
+                date = e.HasTime ? e.achievedAt : "-";
+            }
+
             var row = new GameObject("Row" + (i + 1), typeof(RectTransform), typeof(LayoutElement));
             row.transform.SetParent(content, false);
             ((RectTransform)row.transform).sizeDelta = new Vector2(0f, RowHeight);
             row.GetComponent<LayoutElement>().preferredHeight = RowHeight;
 
             var color = i == 0 ? latestColor : textColor;
-            var e = entries[i];
             // 줄 안의 글자는 목록 가운데 기준 x에 놓는다 (줄 앵커가 가운데)
             CreateCell(row.transform, "Rank", (i + 1).ToString(), new Vector2(RankX, 0f), color, TextAnchor.MiddleCenter);
-            CreateCell(row.transform, "Height", $"{e.height:0.00} m", new Vector2(HeightX, 0f), color, TextAnchor.MiddleCenter);
-            CreateCell(row.transform, "Date", e.HasTime ? e.achievedAt : "-", new Vector2(DateX, 0f), color, TextAnchor.MiddleCenter);
+            CreateCell(row.transform, "Value", value, new Vector2(HeightX, 0f), color, TextAnchor.MiddleCenter);
+            CreateCell(row.transform, "Date", date, new Vector2(DateX, 0f), color, TextAnchor.MiddleCenter);
         }
     }
 
