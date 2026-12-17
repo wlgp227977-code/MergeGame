@@ -91,6 +91,7 @@ public class GameManager : MonoBehaviour
         // 갱신 순서는 StructureSystem이 관리한다.
         Dropper = new GameObject("Dropper").AddComponent<Dropper>();
         Dropper.Init(this, spawner, input, blockSprite);
+        new GameObject("HeldPieceView").AddComponent<HeldPieceView>().Init(this, Dropper); // 대기 조각을 HUD 위에 (#173)
 
         pauseMenu = new GameObject("PauseMenu").AddComponent<PauseMenu>();
         pauseMenu.Init(() => SetPaused(false), menuButtonSprite);
