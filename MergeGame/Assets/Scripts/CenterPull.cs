@@ -609,6 +609,7 @@ public class CenterPull
     /// <summary>
     /// 자리 잡은 블록의 가로 위치와 회전을 고정한다(위아래는 그대로). 착지 충격·위층 블록 마찰로 밀리거나
     /// 높은 기둥이 휘청이며 가운데 블록이 빠져나오지 않게 한다(#81, #84, #100).
+    /// 회전은 가장 가까운 직각으로 바로잡은 뒤 고정한다(#179). 착지하며 살짝(CenterPullMaxAngle 이내) 흔들리는 순간에 고정돼도 기운 채 굳지 않는다.
     /// </summary>
     static void Lock(Piece p)
     {
@@ -617,6 +618,7 @@ public class CenterPull
         v.x = 0f;
         p.Body.linearVelocity = v;
         p.Body.angularVelocity = 0f;
+        p.Body.rotation = Mathf.Round(p.Body.rotation / 90f) * 90f;
         p.Body.constraints = Locked;
     }
 
