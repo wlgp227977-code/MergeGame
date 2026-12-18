@@ -88,7 +88,7 @@ public class BestHeightLine : MonoBehaviour
     }
 
     /// <summary>
-    /// 라벨(양피지) 자리: 표시선 왼쪽 끝 → 점수판과 겹치면 오른쪽 끝 → 그래도 겹치면 왼쪽 끝에서 겹친 판(머지 단계 줄 포함) 아래로 내린다.
+    /// 라벨(양피지) 자리: 표시선 왼쪽 끝 → 점수판과 겹치면 오른쪽 끝 → 그래도 겹치면 왼쪽 끝에서 겹친 판(머지 단계 줄·NEXT 포함) 아래로 내린다.
     /// </summary>
     void Place(RectTransform anchor, float y)
     {

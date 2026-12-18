@@ -195,7 +195,7 @@ public class Hud : MonoBehaviour
     }
 
     /// <summary>
-    /// 화면 사각형이 점수판(나무 판, 없으면 글자 영역)과 겹치는지. 겹치면 겹친 판 중 가장 낮은 아래쪽 경계(화면 픽셀)를 돌려준다.
+    /// 화면 사각형이 점수판(나무 판, 없으면 글자 영역)·머지 단계 줄·NEXT 미리보기와 겹치는지. 겹치면 겹친 판 중 가장 낮은 아래쪽 경계(화면 픽셀)를 돌려준다.
     /// </summary>
     public bool OverlapsPanels(Rect screenRect, out float lowestBottom)
     {
@@ -208,7 +208,31 @@ public class Hud : MonoBehaviour
             hit = true;
             lowestBottom = Mathf.Min(lowestBottom, r.yMin);
         }
+        if (cam != null && nextLabel != null)
+        {
+            var r = NextScreenRect();
+            if (r.Overlaps(screenRect))
+            {
+                hit = true;
+                lowestBottom = Mathf.Min(lowestBottom, r.yMin);
+            }
+        }
         return hit;
+    }
+
+    /// <summary>NEXT 라벨 + 미리보기 블록이 차지하는 화면 사각형 (픽셀). 블록 자리는 Dropper와 같은 식으로 구한다.</summary>
+    Rect NextScreenRect()
+    {
+        Vector2 center = GameConfig.NextPreviewPos + Vector2.up * CameraFollow.ViewLift;
+        Vector3 a = cam.WorldToScreenPoint(center - Vector2.one * PieceTiers.HalfSize);
+        Vector3 b = cam.WorldToScreenPoint(center + Vector2.one * PieceTiers.HalfSize);
+        var r = Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+
+        // 라벨은 글자 폭만큼만 (사각형 자체는 200 폭이라 실제 글자보다 넓다). 기준점이 가운데라 가운데로 맞춘다
+        var label = ScreenRect(nextLabel.rectTransform);
+        float halfText = nextLabel.preferredWidth * 0.5f * UiScale;
+        float cx = label.center.x;
+        return Rect.MinMaxRect(Mathf.Min(r.xMin, cx - halfText), r.yMin, Mathf.Max(r.xMax, cx + halfText), Mathf.Max(r.yMax, label.yMax));
     }
 
     /// <summary>캔버스 단위 → 화면 픽셀 배율.</summary>
