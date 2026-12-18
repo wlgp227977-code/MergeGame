@@ -43,7 +43,7 @@ public class LoadDebugView : MonoBehaviour
             if (p == null || !p.IsReleased) continue;
             var data = PieceTiers.Get(p.Tier);
             Vector3 s = cam.WorldToScreenPoint(p.transform.position);
-            string limit = data.isUnlimited ? "∞" : data.loadLimit.ToString("0");
+            string limit = data.isUnlimited ? "∞" : data.loadLimit.ToString("0.#");
             style.normal.textColor = p.IsOverloaded ? Color.red : Color.black;
             GUI.Label(new Rect(s.x - 50, Screen.height - s.y - 12, 100, 24), $"{p.Load:0.#}/{limit}", style);
         }
