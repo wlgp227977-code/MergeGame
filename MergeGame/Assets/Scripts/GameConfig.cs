@@ -70,7 +70,9 @@ public static class GameConfig
     public const float CameraEdgeZone = 0.05f;     // 마우스를 대면 카메라가 움직이는 화면 위/아래 가장자리 (화면 높이 비율, #131)
 
     // 최고 높이 표시선 (#32)
-    public const float BestLineHalfWidth = 4.5f;   // 토대(반폭 3m)보다 넓게
+    // 토대(반폭 3m)보다 넓되 NEXT 미리보기 블록 왼쪽 끝 앞에서 끝난다 (좌우 대칭이라 왼쪽도 같은 길이)
+    public const float BestLineNextGap = 0.2f;
+    public static readonly float BestLineHalfWidth = NextPreviewPos.x - PieceTiers.HalfSize - BestLineNextGap; // 3.9
     public const float BestLineDash = 0.3f;
     public const float BestLineGap = 0.2f;
     public const float BestLineThickness = 0.06f;
