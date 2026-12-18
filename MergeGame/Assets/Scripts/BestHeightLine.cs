@@ -88,7 +88,8 @@ public class BestHeightLine : MonoBehaviour
     }
 
     /// <summary>
-    /// 라벨(양피지) 자리: 표시선 왼쪽 끝 → 점수판과 겹치면 오른쪽 끝 → 그래도 겹치면 왼쪽 끝에서 겹친 판(머지 단계 줄·NEXT 포함) 아래로 내린다.
+    /// 라벨(양피지) 자리: 표시선 왼쪽 끝 → 점수판과 겹치면 오른쪽 끝 → NEXT에 걸리면 NEXT 오른쪽 옆
+    /// → 그래도 겹치면 왼쪽 끝에서 겹친 판(머지 단계 줄 포함) 아래로 내린다.
     /// </summary>
     void Place(RectTransform anchor, float y)
     {
@@ -101,6 +102,14 @@ public class BestHeightLine : MonoBehaviour
 
         SetSide(anchor, right, false);
         if (!hud.OverlapsPanels(Hud.ScreenRect(anchor), out _)) return;
+
+        // 오른쪽 끝이 NEXT 미리보기에 걸리면 같은 높이에서 NEXT 오른쪽 옆으로 비킨다. 화면 밖으로 나가거나 다른 판에 걸리면 포기
+        if (hud.TryGetNextScreenRect(out Rect next) && next.Overlaps(Hud.ScreenRect(anchor)))
+        {
+            anchor.position = new Vector3(next.xMax + PanelGap * hud.UiScale, right.y, 0f);
+            var r = Hud.ScreenRect(anchor);
+            if (r.xMax <= Screen.width && !hud.OverlapsPanels(r, out _)) return;
+        }
 
         // 판 아래로 내린 자리가 다시 다른 판(머지 단계 줄 등)에 걸릴 수 있어 안 겹칠 때까지 내린다 (판 개수만큼이면 충분)
         SetSide(anchor, left, true);

@@ -220,6 +220,14 @@ public class Hud : MonoBehaviour
         return hit;
     }
 
+    /// <summary>NEXT 영역의 화면 사각형. 카메라·라벨이 없으면 false.</summary>
+    public bool TryGetNextScreenRect(out Rect rect)
+    {
+        bool ok = cam != null && nextLabel != null;
+        rect = ok ? NextScreenRect() : default;
+        return ok;
+    }
+
     /// <summary>NEXT 라벨 + 미리보기 블록이 차지하는 화면 사각형 (픽셀). 블록 자리는 Dropper와 같은 식으로 구한다.</summary>
     Rect NextScreenRect()
     {
