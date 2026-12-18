@@ -15,7 +15,7 @@ MonoBehaviour:
   materialName: "\uCCA0"
   grade: 5
   weight: 16
-  loadLimit: 160
+  loadLimit: 25.3125
   isUnlimited: 0
   mergeResult: {fileID: 11400000, guid: db9d442e5419e054688558c99651b77c, type: 2}
   color: {r: 0.37254903, g: 0.41960785, b: 0.47058824, a: 1}
