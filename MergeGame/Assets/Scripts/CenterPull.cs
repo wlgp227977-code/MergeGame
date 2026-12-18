@@ -49,6 +49,9 @@ using UnityEngine;
 /// 빈자리 쪽으로 다시 미끄러뜨린다(위에 얹힌 블록째, #46). 자리 잡은 순서(#109)·얹힌 블록(#109) 제한은 이때 보지 않는다.
 /// 빈자리 쪽으로 가장 가까운 블록에 맞닿으면 다시 자리 잡는다. 그 쪽에 블록이 없거나 갈 수 없으면 그 자리에 다시 자리 잡는다.
 /// 줄줄이 이어진 블록은 앞 블록이 움직여 틈이 생기길 기다렸다가 따라간다. CenterPullRejoinTimeout 안에 끝나지 않으면 평소대로 돌아간다.
+///
+/// 떨어지는 중의 머지(#195): 깨진 블록 위에서 떨어지던 블록이 머지되면, 지워진 블록 자리는 공중이라 빈자리 메우기를 하지 않고,
+/// 떨어지는 결과 자리 블록의 자리 잡음도 이어받지 않는다(공중에서 고정되지 않게). 내려앉은 뒤 평소대로 자리 잡는다.
 /// </summary>
 public class CenterPull
 {
@@ -95,7 +98,8 @@ public class CenterPull
     /// </summary>
     public void OnMerged(Piece site, Piece other, Piece merged)
     {
-        MarkRefill(site, other, merged);
+        // 떨어지는 중에 머지된 블록(#195)의 자리는 층의 빈자리가 아니다(공중). 옆 기둥 블록을 그 쪽으로 끌지 않는다.
+        if (IsResting(other)) MarkRefill(site, other, merged);
 
         foreach (var sup in settledOn.Values)
             for (int i = 0; i < sup.Length; i++)
@@ -105,6 +109,9 @@ public class CenterPull
         if (everSettled.Contains(site)) everSettled.Add(merged);
         if (resettled.Contains(site)) resettled.Add(merged);
         if (!settledOn.TryGetValue(site, out var supporters)) return;
+        // 결과 자리 블록이 떨어지는 중이면(자리 잡음 기록이 아직 안 풀렸을 뿐) 이어받지 않는다(#195).
+        // 이어받으면 결과 블록이 공중에서 가로 위치·회전이 고정된 채 떨어진다. 내려앉으면 평소대로 자리 잡는다.
+        if (!IsResting(site)) return;
 
         var kept = new List<Piece>(supporters.Length);
         foreach (var s in supporters)
@@ -485,6 +492,15 @@ public class CenterPull
         settledAlone.Remove(p);
         Unlock(p);
     }
+
+    /// <summary>
+    /// 층에 놓여 있는 블록이면 true (#195): 받쳐져 있고, 위아래로 움직이지 않으며, 자리 잡았다면 그 높이에서 벗어나지 않았다.
+    /// 깨진 블록 위에서 떨어지는 중인 블록은 false.
+    /// </summary>
+    bool IsResting(Piece p) =>
+        p.IsSupported
+        && Mathf.Abs(p.Body.linearVelocity.y) <= GameConfig.CenterPullMaxFallSpeed
+        && (!settledY.ContainsKey(p) || !HasFallen(p));
 
     /// <summary>자리 잡은 높이에서 CenterPullSettleDrop 넘게 벗어났으면 true (떨어짐). 착지 충격으로 튕기는 정도로는 false.</summary>
     bool HasFallen(Piece p) =>
