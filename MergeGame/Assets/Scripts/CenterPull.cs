@@ -44,6 +44,11 @@ using UnityEngine;
 /// 머지(#117): 머지 결과는 새 블록으로 만들어지므로, 결과 자리 블록의 자리 잡음 기록을 그대로 이어받는다.
 /// 이어받지 않으면 아래 깔린 블록이 머지되는 순간 처음 놓인 블록처럼 옆으로 미끄러지며 위에 쌓인 블록까지 함께 옮긴다.
 /// 결과 자리 블록 위에 자리 잡았던 블록들도 받침이 결과 블록으로 바뀐 것으로 보아 자리 잡음을 유지한다.
+///
+/// 빈자리 메우기(#175): 머지로 지워진 블록(결과 자리가 아닌 쪽)의 자리가 비면, 그 옆에 같은 층으로 이어져 자리 잡은 블록들을
+/// 빈자리 쪽으로 다시 미끄러뜨린다(위에 얹힌 블록째, #46). 자리 잡은 순서(#109)·얹힌 블록(#109) 제한은 이때 보지 않는다.
+/// 빈자리 쪽으로 가장 가까운 블록에 맞닿으면 다시 자리 잡는다. 그 쪽에 블록이 없거나 갈 수 없으면 그 자리에 다시 자리 잡는다.
+/// 줄줄이 이어진 블록은 앞 블록이 움직여 틈이 생기길 기다렸다가 따라간다. CenterPullRejoinTimeout 안에 끝나지 않으면 평소대로 돌아간다.
 /// </summary>
 public class CenterPull
 {
@@ -68,6 +73,8 @@ public class CenterPull
     readonly Dictionary<Piece, float> loadMass = new Dictionary<Piece, float>();    // 블록 + 위에 쌓인 블록의 질량 (걸친 블록은 받침 수로 나눔)
     readonly Dictionary<Piece, float> loadMoment = new Dictionary<Piece, float>();  // 위 질량 × x 의 합
     readonly HashSet<Piece> unbalanced = new HashSet<Piece>();                      // 무게중심이 받침 밖이라 넘어가야 할 블록과 그 위 블록 전부 (#103)
+    readonly Dictionary<Piece, (float dir, float time)> refill = new Dictionary<Piece, (float, float)>(); // 머지로 빈자리 쪽으로 다시 붙을 블록 → (방향, 남은 시간) (#175)
+    readonly List<Piece> refillKeys = new List<Piece>();
 
     public CenterPull(PieceSpawner pieceSpawner, WeightSystem weightSystem)
     {
@@ -88,6 +95,8 @@ public class CenterPull
     /// </summary>
     public void OnMerged(Piece site, Piece other, Piece merged)
     {
+        MarkRefill(site, other, merged);
+
         foreach (var sup in settledOn.Values)
             for (int i = 0; i < sup.Length; i++)
                 if (sup[i] == site) sup[i] = merged;
@@ -106,6 +115,53 @@ public class CenterPull
         Lock(merged);
     }
 
+    /// <summary>
+    /// 머지로 other 자리가 비었다 (#175). 그 양옆으로 같은 층에서 맞닿아 이어진 블록들을 빈자리 쪽으로 다시 붙을 블록으로 기록하고 자리 잡음을 푼다.
+    /// 결과 블록(site 자리) 쪽은 그대로 이어져 있으므로 그 쪽으로는 따라가지 않는다.
+    /// </summary>
+    void MarkRefill(Piece site, Piece other, Piece merged)
+    {
+        Vector2 hole = other.Body.position;
+        float join = PieceTiers.BlockSize + GameConfig.CenterPullRowJoinGap;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float edge = hole.x;
+            while (true)
+            {
+                Piece next = null;
+                float best = float.MaxValue;
+                foreach (var q in spawner.Pieces)
+                {
+                    if (q == null || q == other || !q.IsReleased) continue;
+                    if (Mathf.Abs(q.Body.position.y - hole.y) >= PieceTiers.HalfSize) continue;
+                    float dx = (q.Body.position.x - edge) * side;
+                    if (dx <= 0f || dx > join || dx >= best) continue;
+                    best = dx;
+                    next = q;
+                }
+                // 결과 블록 쪽, 머지 중인 블록, 이어진 블록이 더 없으면 멈춘다
+                if (next == null || next == site || next == merged || next.IsMerging || !next.IsSupported) break;
+                if (settledOn.ContainsKey(next)) Unsettle(next);
+                refill[next] = (-side, GameConfig.CenterPullRejoinTimeout);
+                edge = next.Body.position.x;
+            }
+        }
+    }
+
+    /// <summary>빈자리 메우기 기록을 정리한다: 없어진 블록을 빼고, 남은 시간이 다 된 블록은 평소대로 돌린다 (#175).</summary>
+    void TickRefill(float dt)
+    {
+        refillKeys.Clear();
+        refillKeys.AddRange(refill.Keys);
+        foreach (var p in refillKeys)
+        {
+            var (dir, time) = refill[p];
+            time -= dt;
+            if (p == null || time <= 0f) refill.Remove(p);
+            else refill[p] = (dir, time);
+        }
+    }
+
     /// <summary>하중 계산 직후(받침·얹힘 정보가 정해진 뒤) 물리 단계마다 호출한다.</summary>
     public void Tick(float dt)
     {
@@ -119,6 +175,7 @@ public class CenterPull
         gone.Clear();
         foreach (var p in settleOrder.Keys) if (p == null) gone.Add(p);
         foreach (var p in gone) settleOrder.Remove(p);
+        TickRefill(dt);
         BuildRiders();
         FindUnbalanced();
         carries.Clear();
@@ -136,7 +193,8 @@ public class CenterPull
             }
 
             bool wasSliding = sliding.Contains(p);
-            if (!wasSliding && IsStillSettled(p))
+            bool refilling = refill.TryGetValue(p, out var fill); // 머지로 빈자리 쪽으로 다시 붙는 중 (#175)
+            if (!wasSliding && !refilling && IsStillSettled(p))
             {
                 if (HasFallen(p) || HasUnsteadySupporter(p)) Unsettle(p); // 떨어졌거나 받침이 기욺: 물리에 맡긴다
                 else if (HasGapToSettledNeighbor(p)) Unsettle(p); // 혼자 자리 잡았는데 떨어진 곳에 자리 잡은 이웃이 생김 (#83)
@@ -163,7 +221,7 @@ public class CenterPull
                 continue;
             }
 
-            if (everSettled.Contains(p) && HasRiders(p))
+            if (!refilling && everSettled.Contains(p) && HasRiders(p))
             {
                 // 자리 잡았다가 풀린 블록이 위에 블록을 얹고 있음: 옆으로 미끄러지지 않고 그 자리에 다시 자리 잡는다(#109).
                 // 나중에 놓인 블록 쪽으로 기둥째 미끄러지지 않게 한다.
@@ -172,12 +230,14 @@ public class CenterPull
                 continue;
             }
 
-            var neighbor = NearestInRow(p);
+            var neighbor = NearestInRow(p, refilling ? fill.dir : 0f);
             if (neighbor == null)
             {
                 // 이 층에 혼자: 놓인 자리 그대로. 착지 충격으로 생긴 가로 속도도 없앤다(#81).
                 StopSliding(p);
-                if (TrySettle(p)) settledAlone.Add(p);
+                // 빈자리 메우기인데 빈자리 쪽에 블록이 안 보임: 막 생긴 머지 결과는 첫 단계에 아직 받쳐지지 않은 것으로 나오므로
+                // 바로 자리 잡지 않고 기다린다. CenterPullRejoinTimeout이 지나면 평소대로 돌아간다(#175).
+                if (!refilling && TrySettle(p)) settledAlone.Add(p);
                 continue;
             }
 
@@ -186,11 +246,15 @@ public class CenterPull
             float touch = neighbor.Body.position.x - dir * PieceTiers.BlockSize; // 옆 블록에 맞닿는 자리
             float target = Mathf.Clamp(touch, lo, hi);                         // 걸칠 수 있는 범위 안
             float dist = (target - x) * dir; // 옆 블록 쪽으로 가야 할 거리
+            // 빈자리 메우기에서 앞 블록도 빈자리 쪽으로 갈 차례면, 앞 블록이 움직여 틈이 생길 때까지 기다린다(#175)
+            if (refilling && !wasSliding && refill.ContainsKey(neighbor) && dist < GameConfig.CenterPullStopDistance) continue;
             if (dist < GameConfig.CenterPullStopDistance)
             {
                 if (wasSliding) StopSliding(p);
                 // 걸칠 수 있는 범위 끝에서 멈춤: 자리 잡지 않고 기다린다.
                 // 받침은 지금 닿은 블록으로 정해져, 내려앉거나 다음 받침 위로 넘어가는 순간엔 범위가 실제보다 좁다(#54).
+                // 빈자리 메우기는 이어진 바닥 끝에 막히면 기다리지 않고 그 자리에 다시 자리 잡는다(#175: 자리 잡았던 블록을 풀어 둔 채 두지 않음).
+                if (refilling) { SettleRefill(p); continue; }
                 if ((touch - target) * dir > GameConfig.CenterPullStopDistance) continue;
                 // 옆 블록에 맞닿는 자리에 왔음: 자리 잡는다
                 TrySettle(p);
@@ -208,9 +272,12 @@ public class CenterPull
             float gap = StackSideGap(dir, step + GameConfig.CenterPullProbe);
             if (gap <= GameConfig.CenterPullTouchGap)
             {
+                // 빈자리 메우기에서 앞 블록도 빈자리 쪽으로 갈 차례면, 앞 블록이 움직여 틈이 생길 때까지 기다린다(#175)
+                if (refilling && !wasSliding && refill.ContainsKey(neighbor)) continue;
                 // 옆 블록에 닿았거나 더 갈 수 없음: 멈추고 자리 잡는다 (옆 블록을 밀지 않는다)
                 if (wasSliding) StopSliding(p);
-                TrySettle(p);
+                if (refilling) SettleRefill(p);
+                else TrySettle(p);
                 continue;
             }
 
@@ -287,6 +354,8 @@ public class CenterPull
                 foreach (var s in weights.SupportersOf(q))
                 {
                     if (s != null && stackSet.Contains(s)) continue;
+                    // 빈자리 메우기(#175): 다른 받침도 같은 쪽으로 뒤따라 오면 함께 옮긴다(받침이 줄줄이 따라오므로 떨어지지 않음)
+                    if (s != null && FollowsRefill(p, s)) continue;
                     stack.RemoveAt(i);
                     stackSet.Remove(q);
                     removed = true;
@@ -361,8 +430,11 @@ public class CenterPull
         }
     }
 
-    /// <summary>같은 층(중심 높이 차이가 반 칸 미만)에서 가로로 가장 가까운 받쳐진 블록. 없으면 null.</summary>
-    Piece NearestInRow(Piece p)
+    /// <summary>
+    /// 같은 층(중심 높이 차이가 반 칸 미만)에서 가로로 가장 가까운 받쳐진 블록. 없으면 null.
+    /// side가 0이 아니면 그 쪽(부호)에 있는 블록만 본다 (빈자리 메우기, #175).
+    /// </summary>
+    Piece NearestInRow(Piece p, float side = 0f)
     {
         Piece best = null;
         float bestDx = float.MaxValue;
@@ -371,6 +443,7 @@ public class CenterPull
         {
             if (q == null || q == p || !q.IsReleased || q.IsMerging || !q.IsSupported) continue;
             if (Mathf.Abs(q.Body.position.y - pos.y) >= PieceTiers.HalfSize) continue;
+            if (side != 0f && (q.Body.position.x - pos.x) * side <= 0f) continue;
             float dx = Mathf.Abs(q.Body.position.x - pos.x);
             if (dx < bestDx)
             {
@@ -392,6 +465,16 @@ public class CenterPull
         settleOrder[p] = ++settleCount;
         if (!everSettled.Add(p)) resettled.Add(p);
         return true;
+    }
+
+    /// <summary>p와 s가 둘 다 같은 쪽으로 빈자리를 메우러 가는 블록이면 true (#175).</summary>
+    bool FollowsRefill(Piece p, Piece s) =>
+        refill.TryGetValue(p, out var a) && refill.TryGetValue(s, out var b) && a.dir == b.dir;
+
+    /// <summary>빈자리 메우기를 마치고 그 자리에 다시 자리 잡는다. 아직 가로로 움직이면 다음 단계에 다시 본다 (#175).</summary>
+    void SettleRefill(Piece p)
+    {
+        if (TrySettle(p)) refill.Remove(p);
     }
 
     /// <summary>자리 잡음 기록을 지운다.</summary>

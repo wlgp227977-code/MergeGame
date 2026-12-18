@@ -34,6 +34,7 @@ public static class GameConfig
     public const float CenterPullRowJoinGap = 0.1f;    // 받침 줄: 아래 줄 블록 사이 틈이 이 이하면 이어진 바닥으로 봄
     public const float CenterPullSettleDrop = 0.1f;    // 자리 잡은 블록이 그때 높이에서 이만큼 넘게 벗어나면 떨어진 것으로 보고 자리 잡음을 푼다 (#81, #84: 착지 충격의 튕김으로는 풀지 않음)
     public const float CenterPullRejoinGap = 0.05f;    // 혼자 자리 잡은 블록과 자리 잡은 이웃 사이 틈이 이보다 크면 다시 미끄러져 붙는다 (#83, 머지 틈 0.08 m보다 작게)
+    public const float CenterPullRejoinTimeout = 2f;   // 머지로 빈자리가 생겨 다시 붙는 블록(#175): 이 시간 안에 못 붙으면 평소대로 그 자리에 자리 잡는다
 
     // 높이
     public const float HeightFallSpeed = 1f;        // 아래로 이보다 빠르게 움직이는 블록은 높이에서 뺀다 (무너지는 중, #30)
