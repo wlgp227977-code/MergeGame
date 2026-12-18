@@ -15,7 +15,7 @@ MonoBehaviour:
   materialName: "\uBCBD\uB3CC"
   grade: 4
   weight: 8
-  loadLimit: 16.875
+  loadLimit: 17
   isUnlimited: 0
   mergeResult: {fileID: 11400000, guid: 01ef75d301a936c468b7c4e683581656, type: 2}
   color: {r: 0.78431374, g: 0.34509805, b: 0.18039216, a: 1}
